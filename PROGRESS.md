@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Current Status
-Build steps 1–2 done (project setup, storage layer). Light theme by default, Light/Dark switch in Settings. Next: step 3, app shell.
+Build steps 1–3 done (project setup, storage layer, app shell). Four tabs with empty states; components ready. Next: step 4, categories and transactions.
 Last updated: 2026-12-14
 
 ## Completed
@@ -10,13 +10,13 @@ Last updated: 2026-12-14
 - [x] Theme change (2026-12-14): light by default; dark only via in-app toggle (data-theme="dark" on <html>, saved in localStorage, applied by js/theme-init.js before first paint); js/theme.js getTheme/setTheme; temporary switch on preview page; tests updated (14)
 - [x] Settings screen, first version (2026-12-14): gear on Overview opens Settings; Appearance > Theme Light/Dark segmented control (removed the home-page switch); "Your data is stored only on this device" line; css/settings.css (screen header, header button, section header, list group, list row, segmented control); js/settings.js; checked at 375/393/430, light and dark; 15 tests
 - [x] Step 2: Storage layer (2026-12-14): IndexedDB wrapper js/db.js (get/getAll/getAllByIndex/count/put/remove, atomic writeMany, countAll); js/schema.js with append-only MIGRATIONS (v1 creates all 11 stores from the data model); js/money.js (parseMoney, centsToDecimalString, formatMoney with − sign and +/− options, sumCents); js/dates.js; js/records.js (ids, timestamps); Settings record js/settings-store.js (currency USD, API key, last export date, schema version); navigator.storage.persist() on startup, status shown in Settings > Data with record counts; local-only Settings > Developer: Load demo data (fictional, confirm, replaces all but settings) and Delete all data; js/app.js entry with storage error banner; 37 tests; checked in WebKit (stores created, demo load/reload/delete, dev tools hidden on non-local host) at 375/393/430, light and dark
+- [x] Step 3: App shell (2026-12-14): bottom tab bar (Overview, Budget, Investments, Accounts) with active pill; hash routing without reloads (js/route.js, js/shell.js; #/settings from the gear, dev-only #/gallery); safe areas (top on screens, home indicator under tab bar); add button on Budget/Investments/Accounts (opens placeholder sheets for now); components in js/ui/components.js + css/components.css (screen header, header button, month switcher, hero card with range pills, white cards, section header, list group/rows, icon tiles + category colours, chips, empty state, segmented control, buttons, form field rows); sheets and iOS-style confirmations in js/ui/sheet.js (slide-up, dimmed background, Cancel/Save, Enter saves, Escape/scrim closes, Delete always confirmed, background inert); Settings rebuilt on the components; component gallery for checking; preview page removed; 43 tests; WebKit checks of every screen at 375/393/430 in light and dark (navigation, tab highlight, month switcher, sheet focus/validation/delete/escape, nothing hidden behind the tab bar, no overflow)
 
 ## In Progress
 Nothing in progress
 
 ## Next Up
 (Numbers match the build plan in budget-app-prompt.md.)
-3. App shell: tab bar, navigation (replace the minimal Overview↔Settings switching in js/settings.js; keep the Settings theme toggle), safe areas, shared components (header, hero card, cards, list rows, section headers, chips, add button, sheets, empty states), light + dark
 4. Categories and transactions: starter categories, add/edit/delete transactions, month view
 5. Monthly budgets: per-category budgets, bars, Unbudgeted group, manage categories
 6. Backups: JSON export/import with validation and undo, CSV export, backup reminder
@@ -61,6 +61,11 @@ Never deployed.
 - 2026-12-14: Schema v1 creates every store in the data model up front (settings, categories, transactions, recurring, accounts, balances, mortgages, holdings, trades, prices, snapshots). Later changes are new migrations appended in schema.js; existing ones are never edited. Category name uniqueness will be checked in code (case-insensitive), not by an index.
 - 2026-12-14: Developer tools (Load demo data, Delete all data) appear only on 127.0.0.1/localhost and refuse to run elsewhere. Demo data replaces everything except Settings, after a confirmation.
 - 2026-12-14: Formatting passes exact decimal strings to Intl.NumberFormat (no float conversion); negatives use "−" (U+2212).
+- 2026-12-14: Navigation uses hash routes (#/budget etc.) so a reload keeps the current screen; no page reloads. Settings highlights the Overview tab.
+- 2026-12-14: Tab bar = 50px content + home indicator inset (84px on Face ID iPhones). On iPhone SE (no home indicator) it gets 8px bottom room instead (58px), because 50px looked cramped.
+- 2026-12-14: Hero range pills: selected pill text uses the hero colour (#3B3FD8, same as light accent) so it reads on white in dark mode too.
+- 2026-12-14: UI is built with small DOM helpers (h(), icon()) that only create text nodes; innerHTML is banned (test enforced) so typed names/notes can never run as code.
+- 2026-12-14: Add buttons open "Coming soon" placeholder sheets until their build steps (4, 10, 12).
 - 2026-12-14: Visual checks use Playwright WebKit installed in a temporary folder outside the project (no Chrome on the Mac); not a project dependency.
 
 ## Known Issues

@@ -59,11 +59,11 @@ Live app URL: https://json116.github.io/pocket-ledger/
 - Preview: `npm start`, then open http://127.0.0.1:8000 (Python static server, 127.0.0.1 only).
   Check 375×667, 393×852 and 430×932, light and dark (Safari Responsive Design Mode).
 - Deploy (from build step 7, only when I ask): `gh workflow run deploy.yml`.
-- Settings > Developer (local preview only): Load demo data / Delete all data.
+- Settings > Developer (local preview only): demo data, delete all, component gallery (#/gallery).
 
 ## Conventions
-- app/: css/ (theme.css = tokens), js/ (app.js entry, screens/), fonts/, icons/icons.svg.
+- app/: css/ (theme, base, components, shell), js/ (app.js entry, shell.js + route.js, screens/,
+  ui/ = dom.js h()/icon(), components.js, sheet.js openSheet/confirmAction), fonts/, icons/.
 - Dates "YYYY-MM-DD" local (js/dates.js); records get id/createdAt/updatedAt via db.js put.
-- Icons: `<svg class="icon"><use href="icons/icons.svg#name"/></svg>`; add new ones to the sprite.
-- No inline `style=""` attributes or inline scripts (the CSP blocks them).
+- No inline styles/scripts (CSP), no innerHTML: use h() and icon() (add icons to the sprite).
 - package.json holds scripts only; never add runtime dependencies.

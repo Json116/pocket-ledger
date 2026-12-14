@@ -41,3 +41,15 @@ export function dayInMonth(key, day) {
   const last = new Date(y, m, 0).getDate();
   return `${key}-${String(Math.min(day, last)).padStart(2, '0')}`;
 }
+
+/** "2026-12" -> "Dec 2026" (month switcher). */
+export function formatMonthShort(key) {
+  const [y, m] = key.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-US', { month: 'short', year: 'numeric' }).format(new Date(y, m - 1, 1));
+}
+
+/** "2026-12" -> "December" ("Spent in December"). */
+export function formatMonthName(key) {
+  const [y, m] = key.split('-').map(Number);
+  return new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(y, m - 1, 1));
+}

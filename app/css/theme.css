@@ -132,6 +132,8 @@
 
   /* ---------- Component sizes ---------- */
   --border-width: 1px;
+  --focus-width: 2px;
+  --sheet-max-height: 92dvh;
   --touch-min: 44px;
   --header-row: 44px;
   --header-button: 44px;
@@ -142,7 +144,9 @@
   --tab-icon: 22px;
   --tab-pill-width: 56px;
   --tab-pill-height: 30px;
-  --tabbar-height: 84px;        /* includes home indicator area */
+  --tabbar-content: 50px;       /* icons + labels */
+  --tabbar-inset: max(env(safe-area-inset-bottom, 0px), var(--space-8)); /* home indicator, or a little room on SE */
+  --tabbar-height: calc(var(--tabbar-content) + var(--tabbar-inset)); /* 84px with a home indicator */
   --add-button: 56px;
   --chip-height: 28px;
   --hero-chip-height: 30px;

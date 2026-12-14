@@ -1,79 +1,75 @@
-// Settings screen: opened from the gear on Overview. Holds the Light/Dark theme
-// switch, storage status and (local preview only) developer tools.
-// Navigation here is minimal; the app shell (build step 3) replaces it.
+// Settings: opened from the gear on Overview. Light/Dark theme switch, storage
+// status and (local preview only) developer tools.
+import { h } from '../ui/dom.js';
+import {
+  screenHeader, headerButton, sectionHeader, listGroup, settingRow, segmented, rowButton, footnote,
+} from '../ui/components.js';
+import { confirmAction } from '../ui/sheet.js';
 import { getTheme, setTheme } from '../theme.js';
 import { countAll } from '../db.js';
 import { isLocalDev } from '../dev.js';
 import { loadDemoData, clearAllData } from '../dev-tools.js';
+import { appState } from '../app-state.js';
 
-const $ = (selector) => document.querySelector(selector);
+const PERSISTENCE_TEXT = { true: 'Protected', false: 'Not protected', null: 'Unknown' };
 
-function show(screen) {
-  $('#screen-overview').hidden = screen !== 'overview';
-  $('#screen-settings').hidden = screen !== 'settings';
-  window.scrollTo(0, 0);
+function countsText(counts) {
+  return `${counts.transactions} transactions · ${counts.categories} categories · ${counts.accounts} accounts`;
 }
 
-function renderTheme() {
-  const current = getTheme();
-  for (const button of document.querySelectorAll('[data-theme-option]')) {
-    button.setAttribute('aria-pressed', String(button.dataset.themeOption === current));
-  }
-}
+export default {
+  async render(view, { navigate }) {
+    const counts = h('span', { class: 'row-value row-value-small', id: 'storage-counts' }, countsText(await countAll()));
+    const devStatus = footnote('Local preview only. Demo data is fictional.', { id: 'dev-status' });
 
-async function renderCounts() {
-  const counts = await countAll();
-  $('#storage-counts').textContent =
-    `${counts.transactions} transactions · ${counts.categories} categories · ${counts.accounts} accounts`;
-}
+    async function devAction(action, message, confirmLabel, doneText) {
+      if (!(await confirmAction({ message, confirmLabel }))) return;
+      try {
+        await action();
+        devStatus.textContent = doneText;
+      } catch (error) {
+        devStatus.textContent = `Failed: ${error.message}`;
+      }
+      counts.textContent = countsText(await countAll());
+    }
 
-function renderPersistence(persistent) {
-  const text = { true: 'Protected', false: 'Not protected', null: 'Unknown' }[String(persistent)];
-  $('#storage-persistent').textContent = text;
-}
+    view.append(
+      screenHeader({
+        title: 'Settings',
+        leading: headerButton({ iconName: 'chevron-left', label: 'Back', onClick: () => navigate('overview') }),
+      }),
 
-async function runDevAction(action, confirmText, doneText) {
-  if (!window.confirm(confirmText)) return;
-  const status = $('#dev-status');
-  try {
-    await action();
-    status.textContent = doneText;
-  } catch (error) {
-    status.textContent = `Failed: ${error.message}`;
-  }
-  await renderCounts();
-}
+      sectionHeader('Appearance'),
+      listGroup(settingRow('Theme', segmented({
+        label: 'Theme',
+        options: [{ value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }],
+        selected: getTheme(),
+        onChange: setTheme,
+      }))),
 
-/** Wires up the Settings screen. `persistent` is the result of requestPersistence(). */
-export function initSettings({ persistent }) {
-  $('#open-settings').addEventListener('click', () => {
-    renderTheme();
-    renderCounts();
-    show('settings');
-  });
-  $('#close-settings').addEventListener('click', () => show('overview'));
+      sectionHeader('Data'),
+      listGroup(
+        settingRow('Storage', h('span', { class: 'row-value', id: 'storage-persistent' }, PERSISTENCE_TEXT[String(appState.persistent)])),
+        h('div', { class: 'list-row' }, counts),
+      ),
+      footnote('Your data is stored only on this device. Export a backup regularly.'),
+    );
 
-  for (const button of document.querySelectorAll('[data-theme-option]')) {
-    button.addEventListener('click', () => {
-      setTheme(button.dataset.themeOption);
-      renderTheme();
-    });
-  }
-
-  renderTheme();
-  renderPersistence(persistent);
-
-  if (isLocalDev()) {
-    $('#dev-tools').hidden = false;
-    $('#load-demo').addEventListener('click', () => runDevAction(
-      loadDemoData,
-      'Replace all data in this browser with fictional demo data?',
-      'Demo data loaded.',
-    ));
-    $('#clear-data').addEventListener('click', () => runDevAction(
-      clearAllData,
-      'Delete all data in this browser? Settings are kept.',
-      'All data deleted.',
-    ));
-  }
-}
+    if (isLocalDev()) {
+      view.append(
+        sectionHeader('Developer'),
+        listGroup(
+          rowButton('Load demo data', {
+            onClick: () => devAction(loadDemoData, 'Replace all data in this browser with fictional demo data?', 'Load demo data', 'Demo data loaded.'),
+          }),
+          rowButton('Delete all data', {
+            tone: 'negative',
+            onClick: () => devAction(clearAllData, 'Delete all data in this browser? Settings are kept.', 'Delete all data', 'All data deleted.'),
+          }),
+          rowButton('Component gallery', { onClick: () => navigate('gallery') }),
+        ),
+        devStatus,
+      );
+    }
+  },
+};

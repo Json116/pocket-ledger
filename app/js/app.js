@@ -1,8 +1,9 @@
-// App entry point: opens on-device storage, then starts the screens.
+// App entry point: opens on-device storage, then starts the app shell.
 import { openDB } from './db.js';
 import { loadSettings } from './settings-store.js';
 import { requestPersistence } from './persist.js';
-import { initSettings } from './screens/settings.js';
+import { appState } from './app-state.js';
+import { startShell } from './shell.js';
 
 function showError(message) {
   const banner = document.querySelector('#app-error');
@@ -20,8 +21,8 @@ async function start() {
       'Private Browsing blocks storage; open the app normally and try again.');
     return;
   }
-  const persistent = await requestPersistence();
-  initSettings({ persistent });
+  appState.persistent = await requestPersistence();
+  startShell();
 }
 
 start();

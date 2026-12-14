@@ -1,0 +1,549 @@
+/* Shared components ("Bold Cards"). Built by js/ui/components.js.
+ * Values come only from theme.css variables. */
+
+/* ---------- Pressed state: every tappable element ---------- */
+.header-button,
+.month-switcher button,
+.section-link,
+.list-row-button,
+.range-option,
+.segmented button,
+.row-button,
+.button {
+  touch-action: manipulation;
+  transition:
+    transform var(--press-duration) ease-out,
+    background-color var(--press-duration) ease-out;
+}
+
+.header-button:active,
+.month-switcher button:active,
+.section-link:active,
+.range-option:active,
+.segmented button:active,
+.button:active {
+  transform: scale(var(--press-scale));
+}
+
+/* ---------- Screen header ---------- */
+.screen-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+  min-height: var(--header-row);
+  margin: var(--space-12) 0 var(--space-16);
+}
+
+.screen-header-start,
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-width: 0;
+}
+
+.screen-title {
+  font-size: var(--text-28);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-title);
+  line-height: 1.15;
+}
+
+.header-button,
+.month-switcher {
+  height: var(--header-button);
+  border: var(--border-width) solid var(--card-border-color);
+  border-radius: var(--radius-header-button);
+  background: var(--color-surface);
+  color: var(--color-text-secondary);
+  box-shadow: var(--shadow-header-button);
+}
+
+.header-button {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--header-button);
+  padding: 0;
+}
+
+.header-button:active {
+  background: var(--color-divider);
+}
+
+/* ---------- Month switcher: "‹ Dec 2026 ›" ---------- */
+.month-switcher {
+  display: inline-flex;
+  align-items: center;
+}
+
+.month-switcher button {
+  display: grid;
+  place-items: center;
+  width: var(--touch-min);
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-header-button);
+  background: transparent;
+  color: var(--color-text-secondary);
+}
+
+.month-label {
+  color: var(--color-text);
+  font-size: var(--text-15);
+  font-weight: var(--weight-strong);
+  white-space: nowrap;
+}
+
+/* ---------- Hero card ---------- */
+.hero {
+  padding: var(--space-22);
+  border-radius: var(--radius-hero);
+  background: var(--color-hero);
+  color: var(--color-on-accent);
+  box-shadow: var(--shadow-hero);
+}
+
+.hero-label {
+  color: var(--color-on-hero-muted);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
+}
+
+.hero-value {
+  margin: var(--space-4) 0 var(--space-12);
+  font-size: var(--text-38);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-number);
+  line-height: 1.1;
+}
+
+.hero-chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--hero-chip-height);
+  padding: 0 var(--space-12);
+  border-radius: var(--radius-pill);
+  background: var(--hero-on-fill-18);
+  font-size: var(--text-14);
+  font-weight: var(--weight-name);
+}
+
+.hero-chart {
+  margin-top: var(--space-16);
+}
+
+.range-selector {
+  display: flex;
+  margin: var(--space-8) calc(-1 * var(--space-8)) calc(-1 * var(--space-8));
+}
+
+.range-option {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-on-hero-muted);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
+}
+
+.range-option span {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--tab-pill-width);
+  height: var(--hero-chip-height);
+  border-radius: var(--radius-pill);
+}
+
+.range-option[aria-pressed="true"] {
+  color: var(--color-hero);
+  font-weight: var(--weight-strong);
+}
+
+.range-option[aria-pressed="true"] span {
+  background: var(--color-on-accent);
+}
+
+/* ---------- White cards ---------- */
+.card {
+  padding: var(--space-20);
+  border: var(--border-width) solid var(--card-border-color);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.card-label {
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
+}
+
+.summary-value {
+  margin-top: var(--space-4);
+  font-size: var(--text-34);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-number);
+  line-height: 1.15;
+}
+
+.summary-of {
+  color: var(--color-text-muted);
+  font-size: var(--text-16);
+  font-weight: var(--weight-label);
+  letter-spacing: normal;
+}
+
+/* ---------- Section header ---------- */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.section-title {
+  font-size: var(--text-18);
+  font-weight: var(--weight-strong);
+}
+
+.section-link {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-4);
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: var(--text-14);
+  font-weight: var(--weight-name);
+}
+
+/* ---------- List group and rows ---------- */
+.list-group {
+  overflow: hidden;
+  border: var(--border-width) solid var(--card-border-color);
+  border-radius: var(--radius-group);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.list-group > * + * {
+  border-top: var(--border-width) solid var(--color-divider);
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: var(--row-height);
+  padding: var(--space-8) var(--space-16);
+}
+
+.list-row-button {
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+}
+
+.list-group > .list-row-button:first-child {
+  border-top: 0;
+}
+
+.list-row-button:active {
+  background: var(--color-divider);
+}
+
+.row-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.row-title {
+  overflow: hidden;
+  font-size: var(--text-16);
+  font-weight: var(--weight-name);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-subtitle {
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: var(--text-13);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-end {
+  flex: none;
+  text-align: right;
+}
+
+.row-amount {
+  font-size: var(--text-16);
+  font-weight: var(--weight-name);
+}
+
+.row-amount-sub {
+  color: var(--color-text-muted);
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+}
+
+.row-value {
+  color: var(--color-text-muted);
+  font-size: var(--text-16);
+  font-weight: var(--weight-label);
+}
+
+.row-value-small {
+  font-size: var(--text-14);
+}
+
+/* A whole list row that is a button (e.g. "Load demo data"). */
+.row-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--row-height);
+  padding: 0 var(--space-16);
+  border-right: 0;
+  border-bottom: 0;
+  border-left: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-weight: var(--weight-name);
+  text-align: left;
+}
+
+.list-group > .row-button:first-child {
+  border-top: 0;
+}
+
+.row-button:active {
+  background: var(--color-divider);
+}
+
+.row-button-negative {
+  color: var(--color-negative);
+}
+
+/* ---------- Icon tiles and category colours ---------- */
+.icon-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--icon-tile);
+  height: var(--icon-tile);
+  border-radius: var(--radius-icon);
+  background: var(--tile, var(--color-accent-soft));
+  color: var(--icon, var(--color-accent));
+}
+
+.icon-tile-small {
+  width: var(--icon-tile-small);
+  height: var(--icon-tile-small);
+  border-radius: var(--radius-icon-small);
+}
+
+.cat-indigo { --solid: var(--cat-indigo); --tile: var(--cat-indigo-tile); --icon: var(--cat-indigo-icon); }
+.cat-green  { --solid: var(--cat-green);  --tile: var(--cat-green-tile);  --icon: var(--cat-green-icon); }
+.cat-orange { --solid: var(--cat-orange); --tile: var(--cat-orange-tile); --icon: var(--cat-orange-icon); }
+.cat-blue   { --solid: var(--cat-blue);   --tile: var(--cat-blue-tile);   --icon: var(--cat-blue-icon); }
+.cat-purple { --solid: var(--cat-purple); --tile: var(--cat-purple-tile); --icon: var(--cat-purple-icon); }
+.cat-amber  { --solid: var(--cat-amber);  --tile: var(--cat-amber-tile);  --icon: var(--cat-amber-icon); }
+.cat-teal   { --solid: var(--cat-teal);   --tile: var(--cat-teal-tile);   --icon: var(--cat-teal-icon); }
+.cat-pink   { --solid: var(--cat-pink);   --tile: var(--cat-pink-tile);   --icon: var(--cat-pink-icon); }
+/* Debts (mortgage, loans, cards) */
+.cat-debt   { --solid: var(--color-negative); --tile: var(--color-negative-soft); --icon: var(--color-negative); }
+
+/* ---------- Status colours (always paired with a sign, arrow or word) ---------- */
+.tone-positive { color: var(--color-positive); }
+.tone-warning  { color: var(--color-warning); }
+.tone-negative { color: var(--color-negative); }
+.tone-muted    { color: var(--color-text-muted); }
+
+/* ---------- Chips ---------- */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-8);
+}
+
+.card .chip-row {
+  margin-top: var(--space-12);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  height: var(--chip-height);
+  padding: 0 var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: var(--text-13);
+  font-weight: var(--weight-name);
+  white-space: nowrap;
+}
+
+.chip-positive { background: var(--color-positive-soft); color: var(--color-positive); }
+.chip-warning  { background: var(--color-warning-soft);  color: var(--color-warning-chip-text); }
+.chip-negative { background: var(--color-negative-soft); color: var(--color-negative); }
+
+/* ---------- Empty state ---------- */
+.empty-state {
+  padding: var(--space-24) var(--space-20);
+  border: var(--border-width) solid var(--card-border-color);
+  border-radius: var(--radius-card);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  text-align: center;
+}
+
+.empty-title {
+  font-size: var(--text-16);
+  font-weight: var(--weight-name);
+}
+
+.empty-text {
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+}
+
+/* ---------- Segmented control ---------- */
+.segmented {
+  display: inline-flex;
+  flex: none;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  border-radius: var(--radius-icon);
+  background: var(--color-track);
+}
+
+.segmented button {
+  min-width: var(--row-height);
+  min-height: var(--touch-min);
+  padding: 0 var(--space-14);
+  border: 0;
+  border-radius: var(--radius-icon-small);
+  background: transparent;
+  color: var(--color-text-muted);
+  font-weight: var(--weight-label);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+  color: var(--color-accent);
+  font-weight: var(--weight-strong);
+}
+
+/* ---------- Buttons ---------- */
+.button {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-20);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-strong);
+}
+
+.button:active {
+  background: var(--color-accent-pressed);
+}
+
+.button-secondary {
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+}
+
+.button-secondary:active {
+  background: var(--color-accent-soft);
+}
+
+/* ---------- Form fields (white rows, used in sheets) ---------- */
+.field-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  min-height: var(--row-height);
+  padding: 0 var(--space-16);
+}
+
+.field-label {
+  flex: none;
+  font-size: var(--text-16);
+  font-weight: var(--weight-name);
+}
+
+.field-control {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font-size: var(--text-16);
+  font-weight: var(--weight-body);
+  text-align: right;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.field-control::placeholder {
+  color: var(--color-text-muted);
+}
+
+.field-control:focus-visible {
+  outline: none;
+}
+
+.field-amount {
+  font-size: var(--text-20);
+  font-weight: var(--weight-strong);
+}
+
+/* Safari date inputs: keep the value right-aligned like the other fields */
+.field-control[type="date"] {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.field-control::-webkit-date-and-time-value {
+  text-align: right;
+}
+
+.field-control::-webkit-datetime-edit {
+  flex: none;
+}
+
+/* ---------- Text ---------- */
+.footnote {
+  margin: var(--space-12) var(--space-4) 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-13);
+}
+
+.error-banner {
+  margin: var(--space-12) var(--screen-padding) 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-tile);
+  background: var(--color-negative-soft);
+  color: var(--color-negative);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
+}

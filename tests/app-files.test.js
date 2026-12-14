@@ -80,14 +80,27 @@ test('saved theme is applied in <head> before stylesheets, so the page never fla
 });
 
 test('the Light/Dark switch is in Settings, not on the home screen', () => {
-  const html = read('app/index.html');
-  const settingsStart = html.indexOf('id="screen-settings"');
-  assert.ok(settingsStart > 0, 'Settings screen exists');
-  const overview = html.slice(0, settingsStart);
-  const settings = html.slice(settingsStart);
-  assert.doesNotMatch(overview, /data-theme-option/);
-  assert.match(settings, /data-theme-option="light"/);
-  assert.match(settings, /data-theme-option="dark"/);
+  const settings = read('app/js/screens/settings.js');
+  assert.match(settings, /value: 'light'/);
+  assert.match(settings, /value: 'dark'/);
+  assert.match(settings, /onChange: setTheme/);
   assert.match(settings, /Your data is stored only on this device\. Export a backup regularly\./);
+  for (const file of ['overview', 'budget', 'investments', 'accounts']) {
+    assert.doesNotMatch(read(`app/js/screens/${file}.js`), /setTheme/, `${file} has no theme switch`);
+  }
 });
 
+test('app shell: four tabs in order, add button, screen container', () => {
+  const html = read('app/index.html');
+  const tabs = [...html.matchAll(/data-tab="(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(tabs, ['overview', 'budget', 'investments', 'accounts']);
+  assert.match(html, /id="add-button"/);
+  assert.match(html, /<main class="screen" id="screen">/);
+  for (const css of ['theme', 'base', 'components', 'shell']) assert.match(html, new RegExp(`href="css/${css}\\.css"`));
+});
+
+test('no innerHTML: user text is always added as text nodes', () => {
+  for (const file of appFiles().filter((f) => f.endsWith('.js'))) {
+    assert.doesNotMatch(read(`app/${file}`), /\.(innerHTML|outerHTML)\s*=|insertAdjacentHTML/, file);
+  }
+});
