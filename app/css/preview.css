@@ -147,3 +147,19 @@
   gap: var(--space-16);
   color: var(--color-text-secondary);
 }
+
+.pv-theme-toggle {
+  min-height: var(--touch-min);
+  padding: 0 var(--space-16);
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-strong);
+  transition: transform var(--press-duration), background-color var(--press-duration);
+}
+
+.pv-theme-toggle:active {
+  transform: scale(var(--press-scale));
+  background: var(--color-accent-pressed);
+}

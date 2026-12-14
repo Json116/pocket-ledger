@@ -1,12 +1,13 @@
 # PROGRESS.md
 
 ## Current Status
-Build step 1 (project setup) done: folders, test runner, preview command, CSP, theme.css design tokens, Manrope and icon set. Next: step 2, storage layer.
+Build step 1 (project setup) done: folders, test runner, preview command, CSP, theme.css design tokens, Manrope and icon set. Theme now light by default with an in-app dark toggle. Next: step 2, storage layer.
 Last updated: 2026-12-14
 
 ## Completed
 - [x] Step 0: project memory and GitHub setup (2026-12-14): CLAUDE.md, PROGRESS.md, .gitignore, README placeholder, public repo Json116/pocket-ledger
 - [x] Step 1: Project setup (2026-12-14): app/ + tests/ folders, `npm test` (node --test, 12 tests), `npm start` preview on 127.0.0.1:8000, CSP meta tag, app/css/theme.css (light/dark palette, 8 category colours, type/spacing/radius/shadow tokens), base.css, Manrope 500–800 woff2 self-hosted, Lucide icon sprite (23 icons), temporary foundation preview page; checked at 375/393/430 widths in light and dark
+- [x] Theme change (2026-12-14): light by default; dark only via in-app toggle (data-theme="dark" on <html>, saved in localStorage, applied by js/theme-init.js before first paint); js/theme.js getTheme/setTheme; temporary switch on preview page; tests updated (14)
 
 ## In Progress
 Nothing in progress
@@ -14,11 +15,11 @@ Nothing in progress
 ## Next Up
 (Numbers match the build plan in budget-app-prompt.md.)
 2. Storage layer: IndexedDB wrapper, schema version + migrations, money helpers, Settings record, storage.persist(), local-only "Load demo data" button; money helper tests
-3. App shell: tab bar, navigation, safe areas, shared components (header, hero card, cards, list rows, section headers, chips, add button, sheets, empty states), light + dark
+3. App shell: tab bar, navigation, Settings screen with a Light/Dark toggle (using js/theme.js; replaces the preview switch), safe areas, shared components (header, hero card, cards, list rows, section headers, chips, add button, sheets, empty states), light + dark
 4. Categories and transactions: starter categories, add/edit/delete transactions, month view
 5. Monthly budgets: per-category budgets, bars, Unbudgeted group, manage categories
 6. Backups: JSON export/import with validation and undo, CSV export, backup reminder
-7. First deploy: manifest, icons, service worker + update banner, deploy workflow, enable GitHub Pages, home-screen instructions; final data/secrets check
+7. First deploy: manifest (theme-color must follow the in-app theme, not the system), icons, service worker + update banner, deploy workflow, enable GitHub Pages, home-screen instructions; final data/secrets check
 8. Recurring items with catch-up and the Upcoming list
 9. Budget charts: spending by category, 12-month trend
 10. Accounts: assets/liabilities, balance updates with history chart, APY projection, stale labels
@@ -52,6 +53,7 @@ Never deployed.
 - 2026-12-14: Manrope from Fontsource (latin subset), static woff2 per weight 500/600/700/800, OFL licence file alongside.
 - 2026-12-14: package.json holds dev scripts only (npm test, npm start); no dependencies. Tests named *.test.js so plain `node --test` finds them.
 - 2026-12-14: Extra theme tokens beyond the spec table: --text-15 (month switcher), --border-width, --scrim (dimmed background behind sheets), hero overlays (white at 18%/14%). All derived from spec descriptions.
+- 2026-12-14: Light theme by default; dark only when chosen with an in-app Settings toggle, not from the phone's setting. User's choice; replaces the spec's prefers-color-scheme rule. The choice is a display preference kept in localStorage (pocket-ledger-theme) so it can be applied before the page draws; no financial data in localStorage.
 - 2026-12-14: Visual checks use Playwright WebKit installed in a temporary folder outside the project (no Chrome on the Mac); not a project dependency.
 
 ## Known Issues

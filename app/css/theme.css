@@ -36,7 +36,7 @@
 }
 
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
   /* ---------- Colours: light mode ---------- */
   --color-bg: #F2F4F7;
@@ -162,57 +162,58 @@
   --screen-duration: 150ms;
 }
 
-/* ---------- Dark mode: follows the iPhone's setting ---------- */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-bg: #0E1017;
-    --color-surface: #181B24;
-    --color-border: #262A36;
-    --color-divider: #20242F;
-    --color-track: #262A36;
-    --color-text: #F1F3F8;
-    --color-text-secondary: #C3C9D6;
-    --color-text-muted: #9AA3B5;
-    --color-accent: #8B8FF5;
-    --color-accent-pressed: #979AF6;    /* ~10% lighter */
-    --color-accent-soft: #262A52;
-    --color-on-accent: #FFFFFF;
-    --color-hero: #3B3FD8;
-    --color-on-hero-muted: #DCDDFB;
-    --color-positive: #5CC38A;
-    --color-positive-soft: #173326;
-    --color-warning: #E0A33A;
-    --color-warning-soft: #3A2E14;
-    --color-warning-chip-text: #F0C46A;
-    --color-negative: #F2766B;
-    --color-negative-pressed: #F3847A;  /* ~10% lighter */
-    --color-negative-soft: #3A1C18;
+/* ---------- Dark mode: only when chosen in the app's Settings ----------
+ * Light is the default, whatever the phone's own setting. js/theme-init.js sets
+ * data-theme="dark" on <html> before the page draws. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-bg: #0E1017;
+  --color-surface: #181B24;
+  --color-border: #262A36;
+  --color-divider: #20242F;
+  --color-track: #262A36;
+  --color-text: #F1F3F8;
+  --color-text-secondary: #C3C9D6;
+  --color-text-muted: #9AA3B5;
+  --color-accent: #8B8FF5;
+  --color-accent-pressed: #979AF6;    /* ~10% lighter */
+  --color-accent-soft: #262A52;
+  --color-on-accent: #FFFFFF;
+  --color-hero: #3B3FD8;
+  --color-on-hero-muted: #DCDDFB;
+  --color-positive: #5CC38A;
+  --color-positive-soft: #173326;
+  --color-warning: #E0A33A;
+  --color-warning-soft: #3A2E14;
+  --color-warning-chip-text: #F0C46A;
+  --color-negative: #F2766B;
+  --color-negative-pressed: #F3847A;  /* ~10% lighter */
+  --color-negative-soft: #3A1C18;
 
-    --card-border-color: var(--color-border);
+  --card-border-color: var(--color-border);
 
-    /* Tiles: solid colour at ~18% over the surface; icons use the solid colour */
-    --cat-indigo-tile: color-mix(in srgb, var(--cat-indigo) var(--dark-tile-opacity), var(--color-surface));
-    --cat-green-tile: color-mix(in srgb, var(--cat-green) var(--dark-tile-opacity), var(--color-surface));
-    --cat-orange-tile: color-mix(in srgb, var(--cat-orange) var(--dark-tile-opacity), var(--color-surface));
-    --cat-blue-tile: color-mix(in srgb, var(--cat-blue) var(--dark-tile-opacity), var(--color-surface));
-    --cat-purple-tile: color-mix(in srgb, var(--cat-purple) var(--dark-tile-opacity), var(--color-surface));
-    --cat-amber-tile: color-mix(in srgb, var(--cat-amber) var(--dark-tile-opacity), var(--color-surface));
-    --cat-teal-tile: color-mix(in srgb, var(--cat-teal) var(--dark-tile-opacity), var(--color-surface));
-    --cat-pink-tile: color-mix(in srgb, var(--cat-pink) var(--dark-tile-opacity), var(--color-surface));
-    --cat-indigo-icon: var(--cat-indigo);
-    --cat-green-icon: var(--cat-green);
-    --cat-orange-icon: var(--cat-orange);
-    --cat-blue-icon: var(--cat-blue);
-    --cat-purple-icon: var(--cat-purple);
-    --cat-amber-icon: var(--cat-amber);
-    --cat-teal-icon: var(--cat-teal);
-    --cat-pink-icon: var(--cat-pink);
+  /* Tiles: solid colour at ~18% over the surface; icons use the solid colour */
+  --cat-indigo-tile: color-mix(in srgb, var(--cat-indigo) var(--dark-tile-opacity), var(--color-surface));
+  --cat-green-tile: color-mix(in srgb, var(--cat-green) var(--dark-tile-opacity), var(--color-surface));
+  --cat-orange-tile: color-mix(in srgb, var(--cat-orange) var(--dark-tile-opacity), var(--color-surface));
+  --cat-blue-tile: color-mix(in srgb, var(--cat-blue) var(--dark-tile-opacity), var(--color-surface));
+  --cat-purple-tile: color-mix(in srgb, var(--cat-purple) var(--dark-tile-opacity), var(--color-surface));
+  --cat-amber-tile: color-mix(in srgb, var(--cat-amber) var(--dark-tile-opacity), var(--color-surface));
+  --cat-teal-tile: color-mix(in srgb, var(--cat-teal) var(--dark-tile-opacity), var(--color-surface));
+  --cat-pink-tile: color-mix(in srgb, var(--cat-pink) var(--dark-tile-opacity), var(--color-surface));
+  --cat-indigo-icon: var(--cat-indigo);
+  --cat-green-icon: var(--cat-green);
+  --cat-orange-icon: var(--cat-orange);
+  --cat-blue-icon: var(--cat-blue);
+  --cat-purple-icon: var(--cat-purple);
+  --cat-amber-icon: var(--cat-amber);
+  --cat-teal-icon: var(--cat-teal);
+  --cat-pink-icon: var(--cat-pink);
 
-    /* No shadows in dark mode; borders instead */
-    --shadow-card: none;
-    --shadow-header-button: none;
-    --shadow-hero: none;
-    --shadow-add: none;
-    --scrim: rgba(0, 0, 0, 0.55);
-  }
+  /* No shadows in dark mode; borders instead */
+  --shadow-card: none;
+  --shadow-header-button: none;
+  --shadow-hero: none;
+  --shadow-add: none;
+  --scrim: rgba(0, 0, 0, 0.55);
 }

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { read, appFiles } from './helpers.js';
 
 const css = read('app/css/theme.css');
-const darkStart = css.indexOf('@media (prefers-color-scheme: dark)');
+const darkStart = css.indexOf(':root[data-theme="dark"]');
 const lightBlock = css.slice(0, darkStart);
 const darkBlock = css.slice(darkStart);
 
@@ -55,6 +55,13 @@ test('light and dark palettes match the approved values', () => {
     assert.equal(varValue(lightBlock, name), light, `${name} (light)`);
     assert.equal(varValue(darkBlock, name), dark, `${name} (dark)`);
   }
+});
+
+test('light is the default; dark only when chosen in the app (not the system setting)', () => {
+  assert.ok(darkStart > 0, 'dark block uses :root[data-theme="dark"]');
+  assert.doesNotMatch(css, /prefers-color-scheme/);
+  assert.equal(varValue(lightBlock, 'color-scheme'), 'light');
+  assert.equal(varValue(darkBlock, 'color-scheme'), 'dark');
 });
 
 test('pressed shades exist for accent and negative in both modes', () => {

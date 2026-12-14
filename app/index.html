@@ -6,10 +6,12 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://finnhub.io; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Pocket Ledger</title>
+  <script src="js/theme-init.js"></script>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/base.css">
   <!-- Temporary: design foundation preview, replaced by the app shell in build step 3. -->
   <link rel="stylesheet" href="css/preview.css">
+  <script type="module" src="js/preview.js"></script>
 </head>
 <body>
   <main class="pv-screen">
@@ -25,6 +27,11 @@
       <p class="pv-hero-value num">$123,456.78</p>
       <span class="pv-hero-chip num">▲ +$1,234.56 · 1.0% this month</span>
     </section>
+
+    <h2 class="pv-section">Theme</h2>
+    <div class="pv-card pv-chips">
+      <button class="pv-theme-toggle" id="pv-theme-toggle" type="button">Switch to dark</button>
+    </div>
 
     <h2 class="pv-section">Category colours</h2>
     <div class="pv-grid">

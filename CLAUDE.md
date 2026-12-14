@@ -33,6 +33,8 @@ Live app URL: https://json116.github.io/pocket-ledger/
 ## Design
 - "Bold Cards" theme (mockup direction C), light and dark. Every colour, font size, spacing,
   radius and shadow lives in app/css/theme.css as CSS variables; never hard-code them elsewhere.
+- Light by default. Dark only when chosen with the in-app Settings toggle, never from the
+  phone's setting (overrides the spec's prefers-color-scheme rule; see Decisions Log).
 - Font: Manrope, self-hosted in app/fonts/ (never loaded from the web).
 - Follow the Visual design rules in budget-app-prompt.md.
 

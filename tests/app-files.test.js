@@ -68,3 +68,13 @@ test('app code loads nothing from the internet (only Finnhub may be contacted)',
     }
   }
 });
+
+test('saved theme is applied in <head> before stylesheets, so the page never flashes', () => {
+  const html = read('app/index.html');
+  const init = html.indexOf('<script src="js/theme-init.js"></script>');
+  assert.ok(init > 0 && init < html.indexOf('</head>'), 'theme-init.js in <head>');
+  assert.ok(init < html.indexOf('css/theme.css'), 'before theme.css');
+  const script = read('app/js/theme-init.js');
+  assert.match(script, /localStorage\.getItem\('pocket-ledger-theme'\) === 'dark'/);
+  assert.match(read('app/js/theme.js'), /THEME_KEY = 'pocket-ledger-theme'/);
+});
