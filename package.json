@@ -1,0 +1,13 @@
+{
+  "name": "pocket-ledger",
+  "private": true,
+  "description": "Personal finance home-screen web app. No runtime dependencies; this file only holds dev scripts.",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8000 --bind 127.0.0.1 --directory app"
+  }
+}

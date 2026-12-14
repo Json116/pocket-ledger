@@ -1,17 +1,18 @@
 # PROGRESS.md
 
 ## Current Status
-Step 0 done: CLAUDE.md, PROGRESS.md and the public GitHub repo are set up. App code not started.
+Build step 1 (project setup) done: folders, test runner, preview command, CSP, theme.css design tokens, Manrope and icon set. Next: step 2, storage layer.
 Last updated: 2026-12-14
 
 ## Completed
 - [x] Step 0: project memory and GitHub setup (2026-12-14): CLAUDE.md, PROGRESS.md, .gitignore, README placeholder, public repo Json116/pocket-ledger
+- [x] Step 1: Project setup (2026-12-14): app/ + tests/ folders, `npm test` (node --test, 12 tests), `npm start` preview on 127.0.0.1:8000, CSP meta tag, app/css/theme.css (light/dark palette, 8 category colours, type/spacing/radius/shadow tokens), base.css, Manrope 500–800 woff2 self-hosted, Lucide icon sprite (23 icons), temporary foundation preview page; checked at 375/393/430 widths in light and dark
 
 ## In Progress
 Nothing in progress
 
 ## Next Up
-1. Project setup: folders (app/, tests/), local preview command, test runner, Content-Security-Policy, design foundation (theme.css, Manrope woff2, icon set), "How to run" in CLAUDE.md
+(Numbers match the build plan in budget-app-prompt.md.)
 2. Storage layer: IndexedDB wrapper, schema version + migrations, money helpers, Settings record, storage.persist(), local-only "Load demo data" button; money helper tests
 3. App shell: tab bar, navigation, safe areas, shared components (header, hero card, cards, list rows, section headers, chips, add button, sheets, empty states), light + dark
 4. Categories and transactions: starter categories, add/edit/delete transactions, month view
@@ -47,6 +48,12 @@ Never deployed.
 - 2026-12-14: In v1, budget transactions and account balances are separate (balances updated by hand). Avoids reconciliation work; may link later.
 - 2026-12-14: Investment cost basis uses the average cost method, for tracking only (not tax reporting).
 - 2026-12-14: Design: "Bold Cards" (direction C), light and dark, all tokens in app/css/theme.css; Manrope self-hosted.
+- 2026-12-14: Icons: Lucide (ISC licence, 2px outline) as one SVG sprite, app/icons/icons.svg, used via <use>. Only needed icons included.
+- 2026-12-14: Manrope from Fontsource (latin subset), static woff2 per weight 500/600/700/800, OFL licence file alongside.
+- 2026-12-14: package.json holds dev scripts only (npm test, npm start); no dependencies. Tests named *.test.js so plain `node --test` finds them.
+- 2026-12-14: Extra theme tokens beyond the spec table: --text-15 (month switcher), --border-width, --scrim (dimmed background behind sheets), hero overlays (white at 18%/14%). All derived from spec descriptions.
+- 2026-12-14: Visual checks use Playwright WebKit installed in a temporary folder outside the project (no Chrome on the Mac); not a project dependency.
 
 ## Known Issues
-None yet.
+- Dark mode: indigo category icons (#3B3FD8 on an 18% indigo tile) have low contrast. This follows the spec ("icons use the solid colour"); revisit if hard to see on the phone.
+- app/index.html + app/css/preview.css are a temporary foundation preview; replace with the app shell in the App shell step.

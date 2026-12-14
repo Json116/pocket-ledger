@@ -54,7 +54,14 @@ Live app URL: https://json116.github.io/pocket-ledger/
 12. Only deploy to GitHub Pages when I ask.
 
 ## How to run
-[Filled in during build step 1: test, local preview, deploy.]
+- Tests: `npm test` (runs `node --test`; test files are `tests/*.test.js`).
+- Preview: `npm start`, then open http://127.0.0.1:8000 (Python static server, 127.0.0.1 only).
+  Check 375×667, 393×852 and 430×932, light and dark (Safari Responsive Design Mode).
+- Deploy (from build step 7, only when I ask): `gh workflow run deploy.yml`.
 
 ## Conventions
-[Coding style, folder structure, naming. Fill in as they are decided.]
+- app/: index.html, css/ (theme.css = tokens, base.css = element basics), js/ (ES modules),
+  fonts/ (Manrope woff2 + OFL), icons/icons.svg (Lucide sprite, ISC licence).
+- Icons: `<svg class="icon"><use href="icons/icons.svg#name"/></svg>`; add new ones to the sprite.
+- No inline `style=""` attributes or inline scripts (the CSP blocks them).
+- package.json holds scripts only; never add runtime dependencies.

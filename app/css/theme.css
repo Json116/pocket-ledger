@@ -1,0 +1,218 @@
+/*
+ * Pocket Ledger design tokens: "Bold Cards" (direction C).
+ * Every colour, font size, spacing value, radius and shadow lives here.
+ * Never hard-code these anywhere else; use the variables.
+ * Don't add colours without asking (see budget-app-prompt.md, Visual design).
+ */
+
+/* ---------- Font: Manrope (SIL Open Font License, see ../fonts/OFL.txt) ---------- */
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("../fonts/manrope-latin-500-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("../fonts/manrope-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("../fonts/manrope-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Manrope";
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url("../fonts/manrope-latin-800-normal.woff2") format("woff2");
+}
+
+:root {
+  color-scheme: light dark;
+
+  /* ---------- Colours: light mode ---------- */
+  --color-bg: #F2F4F7;
+  --color-surface: #FFFFFF;
+  --color-border: #E6E9EF;
+  --color-divider: #EEF0F4;
+  --color-track: #EEF0F4;
+  --color-text: #141826;
+  --color-text-secondary: #475067;
+  --color-text-muted: #5A6378;
+  --color-accent: #3B3FD8;
+  --color-accent-pressed: #3539C2;      /* ~10% darker */
+  --color-accent-soft: #ECEBFD;
+  --color-on-accent: #FFFFFF;
+  --color-hero: #3B3FD8;
+  --color-on-hero-muted: #DCDDFB;
+  --color-positive: #1E7A52;
+  --color-positive-soft: #E6F6EF;
+  --color-warning: #9A5B00;
+  --color-warning-soft: #FDF3DC;
+  --color-warning-chip-text: #8A5200;
+  --color-negative: #C2341D;
+  --color-negative-pressed: #AF2F1A;    /* ~10% darker */
+  --color-negative-soft: #FDECE7;
+
+  /* Card border: none in light mode, border colour in dark mode */
+  --card-border-color: transparent;
+
+  /* ---------- Category colours (solid, tile, icon) ---------- */
+  --cat-indigo: #3B3FD8;  --cat-indigo-tile: #ECEBFD;  --cat-indigo-icon: #3B3FD8;
+  --cat-green: #12A37A;   --cat-green-tile: #E6F6EF;   --cat-green-icon: #12805F;
+  --cat-orange: #F06A3C;  --cat-orange-tile: #FDEDE4;  --cat-orange-icon: #C2410C;
+  --cat-blue: #2B9AE3;    --cat-blue-tile: #E5F2FC;    --cat-blue-icon: #1F6FAE;
+  --cat-purple: #9B5DE5;  --cat-purple-tile: #F1EAFE;  --cat-purple-icon: #7C3AED;
+  --cat-amber: #E8A317;   --cat-amber-tile: #FDF3DC;   --cat-amber-icon: #A16207;
+  --cat-teal: #14B8A6;    --cat-teal-tile: #E0F7F4;    --cat-teal-icon: #0F766E;
+  --cat-pink: #E0457B;    --cat-pink-tile: #FDE8EF;    --cat-pink-icon: #B4235A;
+
+  /* ---------- Shadows (light mode only) ---------- */
+  --shadow-card: 0 1px 3px rgba(20, 24, 38, 0.06);
+  --shadow-header-button: 0 1px 3px rgba(20, 24, 38, 0.06);
+  --shadow-hero: 0 14px 30px rgba(59, 63, 216, 0.28);
+  --shadow-add: 0 10px 22px rgba(59, 63, 216, 0.35);
+
+  /* ---------- Typography ---------- */
+  --font-family: "Manrope", -apple-system, system-ui, sans-serif;
+
+  --text-11: 0.6875rem;  /* tab labels */
+  --text-12: 0.75rem;    /* tile status */
+  --text-13: 0.8125rem;  /* secondary lines, chips */
+  --text-14: 0.875rem;   /* labels, category names, links */
+  --text-15: 0.9375rem;  /* month switcher */
+  --text-16: 1rem;       /* body, inputs, row titles (min for inputs: no iOS zoom) */
+  --text-18: 1.125rem;   /* section headers */
+  --text-20: 1.25rem;    /* tile amounts */
+  --text-28: 1.75rem;    /* screen titles */
+  --text-34: 2.125rem;   /* summary figures */
+  --text-38: 2.375rem;   /* hero figure */
+
+  --weight-body: 500;
+  --weight-label: 600;
+  --weight-name: 700;
+  --weight-strong: 800;  /* titles, big numbers, active states */
+
+  --tracking-title: -0.02em;
+  --tracking-number: -0.03em;
+
+  /* ---------- Spacing (use only these) ---------- */
+  --space-4: 4px;
+  --space-6: 6px;
+  --space-8: 8px;
+  --space-10: 10px;
+  --space-12: 12px;
+  --space-14: 14px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-22: 22px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --screen-padding: var(--space-20);
+
+  /* ---------- Corner radii ---------- */
+  --radius-hero: 28px;
+  --radius-card: 24px;          /* summary cards */
+  --radius-sheet: 24px;
+  --radius-group: 22px;         /* list groups */
+  --radius-tile: 20px;          /* grid tiles */
+  --radius-add: 18px;
+  --radius-header-button: 14px;
+  --radius-icon: 12px;          /* 40px icon tiles */
+  --radius-icon-small: 10px;    /* 30px icon tiles */
+  --radius-pill: 999px;         /* pills, chips, bars */
+
+  /* ---------- Component sizes ---------- */
+  --border-width: 1px;
+  --touch-min: 44px;
+  --header-row: 44px;
+  --header-button: 44px;
+  --row-height: 64px;
+  --icon-tile: 40px;
+  --icon-tile-small: 30px;
+  --icon-size: 20px;
+  --tab-icon: 22px;
+  --tab-pill-width: 56px;
+  --tab-pill-height: 30px;
+  --tabbar-height: 84px;        /* includes home indicator area */
+  --add-button: 56px;
+  --chip-height: 28px;
+  --hero-chip-height: 30px;
+  --bar-summary: 12px;
+  --bar-tile: 6px;
+  --bar-gap: 3px;
+  --chart-line: 2.5px;
+  --hero-on-fill-18: rgba(255, 255, 255, 0.18);  /* hero change chip */
+  --hero-area-14: rgba(255, 255, 255, 0.14);     /* hero chart area */
+  --chart-area-opacity: 0.12;                    /* accent area on white cards */
+  --dark-tile-opacity: 18%;
+  --scrim: rgba(14, 16, 23, 0.4);                /* behind sheets */
+
+  /* ---------- Motion ---------- */
+  --press-duration: 100ms;
+  --press-scale: 0.97;
+  --screen-duration: 150ms;
+}
+
+/* ---------- Dark mode: follows the iPhone's setting ---------- */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0E1017;
+    --color-surface: #181B24;
+    --color-border: #262A36;
+    --color-divider: #20242F;
+    --color-track: #262A36;
+    --color-text: #F1F3F8;
+    --color-text-secondary: #C3C9D6;
+    --color-text-muted: #9AA3B5;
+    --color-accent: #8B8FF5;
+    --color-accent-pressed: #979AF6;    /* ~10% lighter */
+    --color-accent-soft: #262A52;
+    --color-on-accent: #FFFFFF;
+    --color-hero: #3B3FD8;
+    --color-on-hero-muted: #DCDDFB;
+    --color-positive: #5CC38A;
+    --color-positive-soft: #173326;
+    --color-warning: #E0A33A;
+    --color-warning-soft: #3A2E14;
+    --color-warning-chip-text: #F0C46A;
+    --color-negative: #F2766B;
+    --color-negative-pressed: #F3847A;  /* ~10% lighter */
+    --color-negative-soft: #3A1C18;
+
+    --card-border-color: var(--color-border);
+
+    /* Tiles: solid colour at ~18% over the surface; icons use the solid colour */
+    --cat-indigo-tile: color-mix(in srgb, var(--cat-indigo) var(--dark-tile-opacity), var(--color-surface));
+    --cat-green-tile: color-mix(in srgb, var(--cat-green) var(--dark-tile-opacity), var(--color-surface));
+    --cat-orange-tile: color-mix(in srgb, var(--cat-orange) var(--dark-tile-opacity), var(--color-surface));
+    --cat-blue-tile: color-mix(in srgb, var(--cat-blue) var(--dark-tile-opacity), var(--color-surface));
+    --cat-purple-tile: color-mix(in srgb, var(--cat-purple) var(--dark-tile-opacity), var(--color-surface));
+    --cat-amber-tile: color-mix(in srgb, var(--cat-amber) var(--dark-tile-opacity), var(--color-surface));
+    --cat-teal-tile: color-mix(in srgb, var(--cat-teal) var(--dark-tile-opacity), var(--color-surface));
+    --cat-pink-tile: color-mix(in srgb, var(--cat-pink) var(--dark-tile-opacity), var(--color-surface));
+    --cat-indigo-icon: var(--cat-indigo);
+    --cat-green-icon: var(--cat-green);
+    --cat-orange-icon: var(--cat-orange);
+    --cat-blue-icon: var(--cat-blue);
+    --cat-purple-icon: var(--cat-purple);
+    --cat-amber-icon: var(--cat-amber);
+    --cat-teal-icon: var(--cat-teal);
+    --cat-pink-icon: var(--cat-pink);
+
+    /* No shadows in dark mode; borders instead */
+    --shadow-card: none;
+    --shadow-header-button: none;
+    --shadow-hero: none;
+    --shadow-add: none;
+    --scrim: rgba(0, 0, 0, 0.55);
+  }
+}
