@@ -1,0 +1,25 @@
+# Backups and exports (never commit financial data)
+exports/
+*-backup-*.json
+*.csv
+
+# Secrets and local config
+*.env
+.env
+.env.*
+*.local.*
+config.local.*
+.claude/settings.local.json
+
+# Dependencies
+node_modules/
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Editor folders and files
+.vscode/
+.idea/
+*.swp
+*~
