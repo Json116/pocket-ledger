@@ -30,6 +30,10 @@ body {
     env(safe-area-inset-left);
 }
 
+[hidden] {
+  display: none !important;
+}
+
 h1, h2, h3, p {
   margin: 0;
 }

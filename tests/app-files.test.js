@@ -78,3 +78,16 @@ test('saved theme is applied in <head> before stylesheets, so the page never fla
   assert.match(script, /localStorage\.getItem\('pocket-ledger-theme'\) === 'dark'/);
   assert.match(read('app/js/theme.js'), /THEME_KEY = 'pocket-ledger-theme'/);
 });
+
+test('the Light/Dark switch is in Settings, not on the home screen', () => {
+  const html = read('app/index.html');
+  const settingsStart = html.indexOf('id="screen-settings"');
+  assert.ok(settingsStart > 0, 'Settings screen exists');
+  const overview = html.slice(0, settingsStart);
+  const settings = html.slice(settingsStart);
+  assert.doesNotMatch(overview, /data-theme-option/);
+  assert.match(settings, /data-theme-option="light"/);
+  assert.match(settings, /data-theme-option="dark"/);
+  assert.match(settings, /Your data is stored only on this device\. Export a backup regularly\./);
+});
+

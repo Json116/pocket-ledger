@@ -1,13 +1,14 @@
 # PROGRESS.md
 
 ## Current Status
-Build step 1 (project setup) done: folders, test runner, preview command, CSP, theme.css design tokens, Manrope and icon set. Theme now light by default with an in-app dark toggle. Next: step 2, storage layer.
+Build step 1 (project setup) done: folders, test runner, preview command, CSP, theme.css design tokens, Manrope and icon set. Theme is light by default; the Light/Dark switch is in Settings (gear on Overview). Next: step 2, storage layer.
 Last updated: 2026-12-14
 
 ## Completed
 - [x] Step 0: project memory and GitHub setup (2026-12-14): CLAUDE.md, PROGRESS.md, .gitignore, README placeholder, public repo Json116/pocket-ledger
 - [x] Step 1: Project setup (2026-12-14): app/ + tests/ folders, `npm test` (node --test, 12 tests), `npm start` preview on 127.0.0.1:8000, CSP meta tag, app/css/theme.css (light/dark palette, 8 category colours, type/spacing/radius/shadow tokens), base.css, Manrope 500–800 woff2 self-hosted, Lucide icon sprite (23 icons), temporary foundation preview page; checked at 375/393/430 widths in light and dark
 - [x] Theme change (2026-12-14): light by default; dark only via in-app toggle (data-theme="dark" on <html>, saved in localStorage, applied by js/theme-init.js before first paint); js/theme.js getTheme/setTheme; temporary switch on preview page; tests updated (14)
+- [x] Settings screen, first version (2026-12-14): gear on Overview opens Settings; Appearance > Theme Light/Dark segmented control (removed the home-page switch); "Your data is stored only on this device" line; css/settings.css (screen header, header button, section header, list group, list row, segmented control); js/settings.js; checked at 375/393/430, light and dark; 15 tests
 
 ## In Progress
 Nothing in progress
@@ -15,7 +16,7 @@ Nothing in progress
 ## Next Up
 (Numbers match the build plan in budget-app-prompt.md.)
 2. Storage layer: IndexedDB wrapper, schema version + migrations, money helpers, Settings record, storage.persist(), local-only "Load demo data" button; money helper tests
-3. App shell: tab bar, navigation, Settings screen with a Light/Dark toggle (using js/theme.js; replaces the preview switch), safe areas, shared components (header, hero card, cards, list rows, section headers, chips, add button, sheets, empty states), light + dark
+3. App shell: tab bar, navigation (replace the minimal Overview↔Settings switching in js/settings.js; keep the Settings theme toggle), safe areas, shared components (header, hero card, cards, list rows, section headers, chips, add button, sheets, empty states), light + dark
 4. Categories and transactions: starter categories, add/edit/delete transactions, month view
 5. Monthly budgets: per-category budgets, bars, Unbudgeted group, manage categories
 6. Backups: JSON export/import with validation and undo, CSV export, backup reminder
@@ -54,6 +55,8 @@ Never deployed.
 - 2026-12-14: package.json holds dev scripts only (npm test, npm start); no dependencies. Tests named *.test.js so plain `node --test` finds them.
 - 2026-12-14: Extra theme tokens beyond the spec table: --text-15 (month switcher), --border-width, --scrim (dimmed background behind sheets), hero overlays (white at 18%/14%). All derived from spec descriptions.
 - 2026-12-14: Light theme by default; dark only when chosen with an in-app Settings toggle, not from the phone's setting. User's choice; replaces the spec's prefers-color-scheme rule. The choice is a display preference kept in localStorage (pocket-ledger-theme) so it can be applied before the page draws; no financial data in localStorage.
+- 2026-12-14: The Light/Dark switch lives in Settings (Appearance > Theme), not on the home screen. User's choice.
+- 2026-12-14: Dimmed layer behind sheets stays dark navy (light: rgba(20,24,38) family at 40%; dark: black at 55%). User approved.
 - 2026-12-14: Visual checks use Playwright WebKit installed in a temporary folder outside the project (no Chrome on the Mac); not a project dependency.
 
 ## Known Issues

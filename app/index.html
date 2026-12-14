@@ -9,15 +9,16 @@
   <script src="js/theme-init.js"></script>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/settings.css">
   <!-- Temporary: design foundation preview, replaced by the app shell in build step 3. -->
   <link rel="stylesheet" href="css/preview.css">
-  <script type="module" src="js/preview.js"></script>
+  <script type="module" src="js/settings.js"></script>
 </head>
 <body>
-  <main class="pv-screen">
+  <main class="pv-screen" id="screen-overview">
     <header class="pv-header">
       <h1 class="pv-title">Overview</h1>
-      <button class="pv-header-button" type="button" aria-label="Settings">
+      <button class="pv-header-button" id="open-settings" type="button" aria-label="Settings">
         <svg class="icon" aria-hidden="true"><use href="icons/icons.svg#settings"/></svg>
       </button>
     </header>
@@ -27,11 +28,6 @@
       <p class="pv-hero-value num">$123,456.78</p>
       <span class="pv-hero-chip num">▲ +$1,234.56 · 1.0% this month</span>
     </section>
-
-    <h2 class="pv-section">Theme</h2>
-    <div class="pv-card pv-chips">
-      <button class="pv-theme-toggle" id="pv-theme-toggle" type="button">Switch to dark</button>
-    </div>
 
     <h2 class="pv-section">Category colours</h2>
     <div class="pv-grid">
@@ -80,5 +76,27 @@
       <svg class="icon"><use href="icons/icons.svg#ellipsis"/></svg>
     </div>
   </main>
+
+  <section class="screen" id="screen-settings" hidden aria-labelledby="settings-title">
+    <header class="screen-header">
+      <button class="header-button" id="close-settings" type="button" aria-label="Back">
+        <svg class="icon" aria-hidden="true"><use href="icons/icons.svg#chevron-left"/></svg>
+      </button>
+      <h1 class="screen-title" id="settings-title">Settings</h1>
+    </header>
+
+    <h2 class="section-header">Appearance</h2>
+    <div class="list-group">
+      <div class="list-row">
+        <span class="row-title" id="theme-label">Theme</span>
+        <div class="segmented" role="group" aria-labelledby="theme-label">
+          <button type="button" data-theme-option="light" aria-pressed="true">Light</button>
+          <button type="button" data-theme-option="dark" aria-pressed="false">Dark</button>
+        </div>
+      </div>
+    </div>
+
+    <p class="footnote">Your data is stored only on this device. Export a backup regularly.</p>
+  </section>
 </body>
 </html>
