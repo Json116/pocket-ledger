@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Current Status
-Build step 1 (project setup) done: folders, test runner, preview command, CSP, theme.css design tokens, Manrope and icon set. Theme is light by default; the Light/Dark switch is in Settings (gear on Overview). Next: step 2, storage layer.
+Build steps 1–2 done (project setup, storage layer). Light theme by default, Light/Dark switch in Settings. Next: step 3, app shell.
 Last updated: 2026-12-14
 
 ## Completed
@@ -9,13 +9,13 @@ Last updated: 2026-12-14
 - [x] Step 1: Project setup (2026-12-14): app/ + tests/ folders, `npm test` (node --test, 12 tests), `npm start` preview on 127.0.0.1:8000, CSP meta tag, app/css/theme.css (light/dark palette, 8 category colours, type/spacing/radius/shadow tokens), base.css, Manrope 500–800 woff2 self-hosted, Lucide icon sprite (23 icons), temporary foundation preview page; checked at 375/393/430 widths in light and dark
 - [x] Theme change (2026-12-14): light by default; dark only via in-app toggle (data-theme="dark" on <html>, saved in localStorage, applied by js/theme-init.js before first paint); js/theme.js getTheme/setTheme; temporary switch on preview page; tests updated (14)
 - [x] Settings screen, first version (2026-12-14): gear on Overview opens Settings; Appearance > Theme Light/Dark segmented control (removed the home-page switch); "Your data is stored only on this device" line; css/settings.css (screen header, header button, section header, list group, list row, segmented control); js/settings.js; checked at 375/393/430, light and dark; 15 tests
+- [x] Step 2: Storage layer (2026-12-14): IndexedDB wrapper js/db.js (get/getAll/getAllByIndex/count/put/remove, atomic writeMany, countAll); js/schema.js with append-only MIGRATIONS (v1 creates all 11 stores from the data model); js/money.js (parseMoney, centsToDecimalString, formatMoney with − sign and +/− options, sumCents); js/dates.js; js/records.js (ids, timestamps); Settings record js/settings-store.js (currency USD, API key, last export date, schema version); navigator.storage.persist() on startup, status shown in Settings > Data with record counts; local-only Settings > Developer: Load demo data (fictional, confirm, replaces all but settings) and Delete all data; js/app.js entry with storage error banner; 37 tests; checked in WebKit (stores created, demo load/reload/delete, dev tools hidden on non-local host) at 375/393/430, light and dark
 
 ## In Progress
 Nothing in progress
 
 ## Next Up
 (Numbers match the build plan in budget-app-prompt.md.)
-2. Storage layer: IndexedDB wrapper, schema version + migrations, money helpers, Settings record, storage.persist(), local-only "Load demo data" button; money helper tests
 3. App shell: tab bar, navigation (replace the minimal Overview↔Settings switching in js/settings.js; keep the Settings theme toggle), safe areas, shared components (header, hero card, cards, list rows, section headers, chips, add button, sheets, empty states), light + dark
 4. Categories and transactions: starter categories, add/edit/delete transactions, month view
 5. Monthly budgets: per-category budgets, bars, Unbudgeted group, manage categories
@@ -57,8 +57,13 @@ Never deployed.
 - 2026-12-14: Light theme by default; dark only when chosen with an in-app Settings toggle, not from the phone's setting. User's choice; replaces the spec's prefers-color-scheme rule. The choice is a display preference kept in localStorage (pocket-ledger-theme) so it can be applied before the page draws; no financial data in localStorage.
 - 2026-12-14: The Light/Dark switch lives in Settings (Appearance > Theme), not on the home screen. User's choice.
 - 2026-12-14: Dimmed layer behind sheets stays dark navy (light: rgba(20,24,38) family at 40%; dark: black at 55%). User approved.
+- 2026-12-14: Data field naming: money fields end in Cents (amountCents, budgetCents, balanceCents); dates "YYYY-MM-DD" in local time; ids are random UUIDs; timestamps are ISO strings. Account APY stored as apyPercent (a plain number, not money).
+- 2026-12-14: Schema v1 creates every store in the data model up front (settings, categories, transactions, recurring, accounts, balances, mortgages, holdings, trades, prices, snapshots). Later changes are new migrations appended in schema.js; existing ones are never edited. Category name uniqueness will be checked in code (case-insensitive), not by an index.
+- 2026-12-14: Developer tools (Load demo data, Delete all data) appear only on 127.0.0.1/localhost and refuse to run elsewhere. Demo data replaces everything except Settings, after a confirmation.
+- 2026-12-14: Formatting passes exact decimal strings to Intl.NumberFormat (no float conversion); negatives use "−" (U+2212).
 - 2026-12-14: Visual checks use Playwright WebKit installed in a temporary folder outside the project (no Chrome on the Mac); not a project dependency.
 
 ## Known Issues
+- Settings > Data shows whether the browser granted persistent storage. In the headless test browser it says "Not protected"; check what the iPhone home-screen app reports after the first deploy (step 7).
 - Dark mode: indigo category icons (#3B3FD8 on an 18% indigo tile) have low contrast. This follows the spec ("icons use the solid colour"); revisit if hard to see on the phone.
 - app/index.html + app/css/preview.css are a temporary foundation preview; replace with the app shell in the App shell step.

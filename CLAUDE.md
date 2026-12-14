@@ -26,8 +26,8 @@ Live app URL: https://json116.github.io/pocket-ledger/
 ## Tech stack
 - Plain HTML, CSS, JavaScript (ES modules). No frameworks, npm runtime deps, CDNs or build step.
 - App lives in app/, published to GitHub Pages by a manually triggered GitHub Actions workflow.
-- Data in IndexedDB on the device, with a schema version and migrations.
-- Money stored as integer cents. Never use floating-point for money.
+- Data in IndexedDB on the device (app/js/db.js), schema + migrations in app/js/schema.js.
+- Money stored as integer cents (fields end in `Cents`); use app/js/money.js, never floats.
 - Tests: Node's built-in runner (`node --test`) for all financial maths.
 
 ## Design
@@ -35,8 +35,7 @@ Live app URL: https://json116.github.io/pocket-ledger/
   radius and shadow lives in app/css/theme.css as CSS variables; never hard-code them elsewhere.
 - Light by default. Dark only when chosen with the in-app Settings toggle, never from the
   phone's setting (overrides the spec's prefers-color-scheme rule; see Decisions Log).
-- Font: Manrope, self-hosted in app/fonts/ (never loaded from the web).
-- Follow the Visual design rules in budget-app-prompt.md.
+- Font: Manrope, self-hosted in app/fonts/. Follow Visual design in budget-app-prompt.md.
 
 ## Session rules (follow every session)
 1. Before doing anything, read PROGRESS.md in full.
@@ -51,8 +50,8 @@ Live app URL: https://json116.github.io/pocket-ledger/
 9. Before every commit, check for anything resembling real financial data, personal details or
    secrets, and that nothing in .gitignore's categories is committed. If in doubt, stop and ask.
 10. Never force-push, rewrite history or delete branches unless I ask.
-11. Every data schema change ships with a migration that keeps existing data. Never risk wiping
-    data on my phone.
+11. Every schema change = a NEW migration appended in schema.js (never edit old ones) that keeps
+    existing data. Never risk wiping data on my phone.
 12. Only deploy to GitHub Pages when I ask.
 
 ## How to run
@@ -60,10 +59,11 @@ Live app URL: https://json116.github.io/pocket-ledger/
 - Preview: `npm start`, then open http://127.0.0.1:8000 (Python static server, 127.0.0.1 only).
   Check 375×667, 393×852 and 430×932, light and dark (Safari Responsive Design Mode).
 - Deploy (from build step 7, only when I ask): `gh workflow run deploy.yml`.
+- Settings > Developer (local preview only): Load demo data / Delete all data.
 
 ## Conventions
-- app/: index.html, css/ (theme.css = tokens, base.css = element basics), js/ (ES modules),
-  fonts/ (Manrope woff2 + OFL), icons/icons.svg (Lucide sprite, ISC licence).
+- app/: css/ (theme.css = tokens), js/ (app.js entry, screens/), fonts/, icons/icons.svg.
+- Dates "YYYY-MM-DD" local (js/dates.js); records get id/createdAt/updatedAt via db.js put.
 - Icons: `<svg class="icon"><use href="icons/icons.svg#name"/></svg>`; add new ones to the sprite.
 - No inline `style=""` attributes or inline scripts (the CSP blocks them).
 - package.json holds scripts only; never add runtime dependencies.

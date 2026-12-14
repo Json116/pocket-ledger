@@ -113,3 +113,50 @@
   font-size: var(--text-13);
   color: var(--color-text-muted);
 }
+
+.row-value {
+  font-size: var(--text-16);
+  font-weight: var(--weight-label);
+  color: var(--color-text-muted);
+}
+
+/* A whole list row that is a button (e.g. "Load demo data"). */
+.row-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--row-height);
+  padding: 0 var(--space-16);
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-weight: var(--weight-name);
+  text-align: left;
+  transition: background-color var(--press-duration);
+}
+
+.row-button + .row-button {
+  border-top: var(--border-width) solid var(--color-divider);
+}
+
+.row-button:active {
+  background: var(--color-divider);
+}
+
+.row-button-negative {
+  color: var(--color-negative);
+}
+
+.error-banner {
+  margin: var(--space-12) var(--screen-padding) 0;
+  padding: var(--space-12) var(--space-16);
+  border-radius: var(--radius-tile);
+  background: var(--color-negative-soft);
+  color: var(--color-negative);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
+}
+
+.row-value-small {
+  font-size: var(--text-14);
+}

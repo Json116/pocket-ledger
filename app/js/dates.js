@@ -1,0 +1,43 @@
+// Date helpers. Dates are stored as "YYYY-MM-DD" strings in the phone's local time.
+
+/** A Date as "YYYY-MM-DD" in local time (default: today). */
+export function toISODate(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+/** True for a real calendar date written as "YYYY-MM-DD". */
+export function isISODate(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split('-').map(Number);
+  const date = new Date(y, m - 1, d);
+  return date.getFullYear() === y && date.getMonth() === m - 1 && date.getDate() === d;
+}
+
+/** "YYYY-MM-DD" to a local Date at midnight. */
+export function fromISODate(value) {
+  if (!isISODate(value)) throw new TypeError(`Not a YYYY-MM-DD date: ${value}`);
+  const [y, m, d] = value.split('-').map(Number);
+  return new Date(y, m - 1, d);
+}
+
+/** "YYYY-MM" month key of a "YYYY-MM-DD" date. */
+export function monthKey(isoDate) {
+  return isoDate.slice(0, 7);
+}
+
+/** The month key `offset` months from `key` ("2026-12", -1 -> "2026-11"). */
+export function addMonths(key, offset) {
+  const [y, m] = key.split('-').map(Number);
+  const date = new Date(y, m - 1 + offset, 1);
+  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
+}
+
+/** "YYYY-MM-DD" for a day within a month key, clamped to the month's last day. */
+export function dayInMonth(key, day) {
+  const [y, m] = key.split('-').map(Number);
+  const last = new Date(y, m, 0).getDate();
+  return `${key}-${String(Math.min(day, last)).padStart(2, '0')}`;
+}

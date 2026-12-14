@@ -1,0 +1,32 @@
+// Developer tools for local development only (see dev.js). Never run automatically.
+import { writeMany } from './db.js';
+import { STORES } from './schema.js';
+import { isLocalDev } from './dev.js';
+import { buildDemoData } from './demo-data.js';
+
+function assertLocal() {
+  if (!isLocalDev()) throw new Error('Developer tools only work on the local preview.');
+}
+
+// Every store except settings (keeps the API key and backup date).
+const DATA_STORES = Object.values(STORES).filter((name) => name !== STORES.settings);
+
+/** Replaces all data in this browser with fictional demo data. */
+export async function loadDemoData() {
+  assertLocal();
+  const demo = buildDemoData();
+  await writeMany([
+    ...DATA_STORES.map((store) => ({ store, clear: true })),
+    ...demo.categories.map((put) => ({ store: STORES.categories, put })),
+    ...demo.transactions.map((put) => ({ store: STORES.transactions, put })),
+    ...demo.accounts.map((put) => ({ store: STORES.accounts, put })),
+    ...demo.balances.map((put) => ({ store: STORES.balances, put })),
+  ]);
+  return demo;
+}
+
+/** Deletes all data (except settings) in this browser. */
+export async function clearAllData() {
+  assertLocal();
+  await writeMany(DATA_STORES.map((store) => ({ store, clear: true })));
+}
