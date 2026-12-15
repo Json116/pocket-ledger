@@ -5,6 +5,7 @@
 .header-button,
 .month-switcher button,
 .section-link,
+.row-link,
 .list-row-button,
 .range-option,
 .segmented button,
@@ -19,6 +20,7 @@
 .header-button:active,
 .month-switcher button:active,
 .section-link:active,
+.row-link:active,
 .range-option:active,
 .segmented button:active,
 .button:active {
@@ -324,6 +326,17 @@
 
 .row-value-small {
   font-size: var(--text-14);
+}
+
+/* A value at the end of a settings row that opens a sheet ("Add", "••••3f9a"). */
+.row-link {
+  min-height: var(--touch-min);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-accent);
+  font-size: var(--text-16);
+  font-weight: var(--weight-name);
 }
 
 /* A whole list row that is a button (e.g. "Load demo data"). */
@@ -1043,4 +1056,33 @@
 
 .amort-note-row.is-past td {
   opacity: 1;
+}
+
+/* ---------- Live prices ---------- */
+/* Pull down to refresh: the line appears only while pulling. */
+.pull-indicator {
+  display: none;
+  height: var(--pull-indicator-height);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+  line-height: var(--pull-indicator-height);
+  text-align: center;
+}
+
+.pull-indicator.is-pulling { display: block; }
+.pull-indicator.is-ready { color: var(--color-accent); }
+
+/* "Prices as of 3:42 PM, Dec 15." under the hero card */
+.price-status {
+  margin-top: calc(var(--space-12) * -1);
+}
+
+.header-button.is-busy .icon {
+  animation: spin var(--spin-duration) linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
 }

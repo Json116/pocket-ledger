@@ -16,7 +16,9 @@ import {
   saveHolding, saveTrade, deleteTrade, deleteHolding, sortTrades, sharesValue,
 } from '../investments.js';
 import { newId } from '../records.js';
-import { gainText, priceSourceText } from './investment-format.js';
+import { gainText, priceSourceText, PRICE_MESSAGES } from './investment-format.js';
+import { todaysChange, isUnknown, refreshPrices, currentRefresh, priceStatus } from '../prices.js';
+import { loadSettings } from '../settings-store.js';
 
 const sharesInput = (props) => textInput({ inputmode: 'decimal', class: 'field-control field-amount num', placeholder: '0', ...props });
 
@@ -42,7 +44,14 @@ async function draw(view, id, navigate) {
     return;
   }
   const refresh = () => draw(view, id, navigate);
-  const [row] = portfolio([holding], trades, new Map(prices.map((p) => [p.ticker, p]))).holdings;
+  const priceCache = new Map(prices.map((p) => [p.ticker, p]));
+  const [row] = portfolio([holding], trades, priceCache).holdings;
+  const live = holding.priceSource === 'live';
+  const unknown = live && isUnknown(priceCache.get(holding.ticker.toUpperCase()));
+  const today = todaysChange([row]);
+  const todayText = today ? gainText(today.changeCents, today.percent) : null;
+  const hasKey = live && Boolean((await loadSettings()).finnhubApiKey);
+  if (!view.isConnected) return;
   const { position: pos, price } = row;
   const account = accounts.find((a) => a.id === holding.accountId);
   const g = gainText(row.gainCents, row.percent);
@@ -58,16 +67,18 @@ async function draw(view, id, navigate) {
       h('p', { class: 'card-label' }, 'Value'),
       h('p', { class: 'summary-value num' }, formatMoney(row.valueCents)),
       h('p', { class: 'card-sub num' }, closed ? 'All shares sold' : `${sharesText(pos.sharesMicro)} × ${price ? formatMoney(price.priceCents) : '—'}`),
-      closed ? null : h('p', { class: ['card-sub', 'num', `tone-${g.tone}`] }, `${g.text} ${row.gainCents < 0 ? "loss" : "gain"}`),
+      closed ? null : h('p', { class: ['card-sub', 'num', `tone-${g.tone}`] }, `${g.text} ${row.gainCents < 0 ? 'loss' : 'gain'}`),
+      todayText && !closed ? h('p', { class: ['card-sub', 'num', `tone-${todayText.tone}`] }, `${todayText.text} today`) : null,
       chipRow(
-        chip(priceSourceText(price), price?.source === 'trade' ? 'warning' : 'neutral'),
+        unknown ? chip('Ticker not recognised', 'warning') : null,
+        chip(priceSourceText(price), price?.source === 'trade' && !closed ? 'warning' : 'neutral'),
         account ? chip(`In ${account.name}`) : null,
       ),
     ),
     holding.priceSource === 'manual'
       ? button('Update price', { onClick: () => openPriceSheet(holding, { onSaved: refresh }) })
       : null,
-    price?.source === 'trade' ? footnote('Live prices come in a later update. Until then it’s valued at the last trade’s price.') : null,
+    closed ? null : priceNote({ unknown, price, hasKey, live, ticker: holding.ticker }),
     listGroup(
       row.averageCostCents != null ? listRow({ title: 'Average cost', subtitle: 'Per share', amount: formatMoney(row.averageCostCents) }) : null,
       listRow({ title: 'Cost basis', subtitle: 'What the shares you hold cost', amount: formatMoney(row.costBasisCents) }),
@@ -77,6 +88,22 @@ async function draw(view, id, navigate) {
     trades.length ? listGroup(sortTrades(trades).reverse().map((t) => tradeRow(t, () => openTradeSheet(holding, trades, t, { onSaved: refresh })))) : emptyState({ title: 'No trades', text: 'Tap Add to record a buy.' }),
     footnote('Average cost method. For tracking only, not tax reporting.'),
   );
+
+  // A price update in progress (e.g. this holding was just added): show its result.
+  const pending = live ? currentRefresh() : null;
+  if (pending) {
+    await pending;
+    if (view.isConnected) draw(view, id, navigate);
+  }
+}
+
+/** Why a live holding isn't on a live price, calmly. */
+function priceNote({ unknown, price, hasKey, live, ticker }) {
+  if (!live) return null;
+  if (unknown) return footnote(`Finnhub doesn’t recognise “${ticker}”. Check the symbol (tap the pencil), or switch it to a manual price. Until then it uses its last price.`);
+  if (price?.source !== 'trade') return null;
+  if (!hasKey) return footnote('Valued at its last trade’s price. Add a free Finnhub API key in Settings for live prices.');
+  return footnote(`Valued at its last trade’s price until a live price arrives. ${PRICE_MESSAGES[priceStatus.status] ?? ''}`.trim());
 }
 
 function tradeRow(t, onClick) {
@@ -170,6 +197,10 @@ export function openHoldingSheet(existing, { accounts, holdings, onSaved, onDele
         if (last) Object.assign(record, { manualPriceCents: last.priceCents, manualPriceDate: last.date });
       }
       const saved = await saveHolding(record, first);
+      // Price a new or renamed live ticker straight away (in the background).
+      if (saved.priceSource === 'live' && saved.ticker !== existing?.ticker) {
+        refreshPrices({ tickers: [saved.ticker] }); // the holding screen shows the result when it's in
+      }
       await onSaved?.(saved);
       return true;
     },

@@ -175,6 +175,8 @@
   --press-duration: 100ms;
   --press-scale: 0.97;
   --screen-duration: 150ms;
+  --spin-duration: 900ms;                         /* Refresh icon while prices update */
+  --pull-indicator-height: 32px;                  /* "Release to update prices" line */
 }
 
 /* ---------- Dark mode: only when chosen in the app's Settings ----------

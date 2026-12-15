@@ -6,6 +6,7 @@ import { appState } from './app-state.js';
 import { startShell, refreshScreen } from './shell.js';
 import { runCatchUp } from './recurring.js';
 import { startUpdates } from './updates.js';
+import { refreshPrices } from './prices.js';
 
 function showError(message) {
   const banner = document.querySelector('#app-error');
@@ -27,11 +28,16 @@ async function start() {
   await catchUpRecurring();
   startShell();
   startUpdates();
+  refreshPrices(); // live prices older than 15 minutes (in the background; never blocks the app)
   // A home-screen app is often resumed rather than reopened: catch up then too.
   document.addEventListener('visibilitychange', async () => {
-    if (document.visibilityState === 'visible' && (await catchUpRecurring()) > 0 && !document.querySelector('.sheet-layer')) {
-      refreshScreen();
-    }
+    if (document.visibilityState !== 'visible') return;
+    const prices = refreshPrices();
+    const added = await catchUpRecurring();
+    const { updated } = await prices;
+    // New prices change only the screens that show values (not Budget, which would lose its place).
+    const showsPrices = /^#\/(overview|investments|holding|accounts|account)\b/.test(window.location.hash || '#/overview');
+    if ((added > 0 || (updated > 0 && showsPrices)) && !document.querySelector('.sheet-layer')) refreshScreen();
   });
 }
 

@@ -19,11 +19,25 @@ export function gainText(gainCents, percent, { compact = false } = {}) {
 
 const timeFormat = new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' });
 
+/** "3:42 PM, Dec 15" for a fetch time (ISO string). */
+export function timeText(iso) {
+  const at = new Date(iso);
+  return `${timeFormat.format(at)}, ${formatDay(toISODate(at))}`;
+}
+
 /** Where a price comes from, for the holding screen. */
 export function priceSourceText(price) {
   if (!price) return 'No price yet';
   if (price.source === 'manual') return `Price as of ${formatDateLong(price.date)}`;
   if (price.source === 'trade') return `Last trade price, ${formatDateLong(price.date)}`;
-  const at = new Date(price.fetchedAt);
-  return `Price as of ${timeFormat.format(at)}, ${formatDay(toISODate(at))}`;
+  return `Price as of ${timeText(price.fetchedAt)}`;
 }
+
+/** A short, calm line about the last price update (null when there's nothing to say). */
+export const PRICE_MESSAGES = {
+  'no-key': 'Add a free Finnhub API key in Settings for live prices.',
+  offline: 'You’re offline, so these are the last prices.',
+  'bad-key': 'Finnhub didn’t accept the API key. Check it in Settings.',
+  'rate-limited': 'Finnhub asked for a pause. Try again in a minute.',
+  error: 'Prices couldn’t be updated just now. These are the last ones.',
+};
