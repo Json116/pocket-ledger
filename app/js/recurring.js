@@ -78,6 +78,7 @@ export function recurringTransaction(item, date) {
     categoryId: item.categoryId,
     note: item.name,
     recurringId: item.id,
+    cardAccountId: item.cardAccountId ?? null,
   };
 }
 

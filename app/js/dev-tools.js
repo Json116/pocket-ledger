@@ -3,7 +3,7 @@ import { writeMany } from './db.js';
 import { STORES } from './schema.js';
 import { isLocalDev } from './dev.js';
 import { buildDemoData } from './demo-data.js';
-import { starterCategories } from './starter-categories.js';
+import { starterCategories, cardPaymentCategory } from './starter-categories.js';
 
 function assertLocal() {
   if (!isLocalDev()) throw new Error('Developer tools only work on the local preview.');
@@ -34,6 +34,6 @@ export async function clearAllData() {
   assertLocal();
   await writeMany([
     ...DATA_STORES.map((store) => ({ store, clear: true })),
-    ...starterCategories().map((put) => ({ store: STORES.categories, put })),
+    ...[...starterCategories(), cardPaymentCategory()].map((put) => ({ store: STORES.categories, put })),
   ]);
 }

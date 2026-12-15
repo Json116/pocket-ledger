@@ -52,7 +52,7 @@ test('catch-up never creates the same transaction twice', () => {
   assert.deepEqual(adds.map((op) => op.add.id), [recurringTransactionId('r1', '2026-01-01'), recurringTransactionId('r1', '2026-02-01')]);
   assert.ok(first.ops.every((op) => op.add || op.put), 'transactions are only ever added, never overwritten');
   const tx = adds[0].add;
-  assert.deepEqual({ ...tx, id: null }, { id: null, date: '2026-01-01', amountCents: 120000, categoryId: 'c1', note: 'Example rent', recurringId: 'r1' });
+  assert.deepEqual({ ...tx, id: null }, { id: null, date: '2026-01-01', amountCents: 120000, categoryId: 'c1', note: 'Example rent', recurringId: 'r1', cardAccountId: null });
   const moved = first.ops.find((op) => op.put).put;
   assert.equal(moved.nextDueDate, '2026-03-01');
 

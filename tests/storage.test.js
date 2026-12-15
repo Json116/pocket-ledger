@@ -61,26 +61,51 @@ test('schema: version equals the number of migrations', () => {
 
 // A stand-in for the upgrade transaction: stores hold arrays of records; requests
 // complete as soon as onsuccess is set.
-function fakeUpgradeTx(records = {}) {
+function fakeUpgradeTx(records = {}, db = null) {
   const request = (result) => ({ result, set onsuccess(fn) { fn(); } });
   return {
     records,
     objectStore(name) {
       records[name] ??= [];
-      return { count: () => request(records[name].length), put: (r) => { records[name].push(r); } };
+      return {
+        count: () => request(records[name].length),
+        getAll: () => request([...records[name]]),
+        put: (r) => { records[name].push(r); },
+        createIndex: (index, keyPath, opts) => { if (db) db.stores[name].indexes[index] = { keyPath, opts }; },
+      };
     },
   };
 }
 
 test('schema: a fresh install creates every store', () => {
   const db = fakeDb();
-  runMigrations(db, fakeUpgradeTx(), 0);
+  const tx = fakeUpgradeTx({}, db);
+  runMigrations(db, tx, 0);
   assert.deepEqual(Object.keys(db.stores).sort(), Object.values(STORES).sort());
+  assert.ok(db.stores.transactions.indexes.cardAccountId, 'v4: transactions by card');
+  assert.equal(tx.records.categories.length, 16, '15 starter categories and Card payment');
+  assert.equal(tx.records.categories.filter((c) => c.kind === 'transfer').length, 1);
   assert.deepEqual(db.stores.prices.options, { keyPath: 'ticker' });
   assert.deepEqual(db.stores.snapshots.options, { keyPath: 'date' }, 'at most one snapshot per day');
   assert.ok(db.stores.transactions.indexes.date);
   assert.ok(db.stores.balances.indexes.accountId_date);
   assert.equal(db.stores.mortgages.indexes.accountId.opts.unique, true);
+});
+
+test('schema v4: adds Card payment once, keeps existing categories', () => {
+  const existing = [{ id: 'a', name: 'Example', kind: 'expense' }];
+  const db = fakeDb();
+  db.stores.transactions = { options: {}, indexes: {} };
+  const tx = fakeUpgradeTx({ categories: [...existing] }, db);
+  MIGRATIONS[3](db, tx);
+  assert.equal(tx.records.categories.length, 2);
+  assert.deepEqual(tx.records.categories[0], existing[0], 'existing records untouched');
+  assert.deepEqual([tx.records.categories[1].name, tx.records.categories[1].kind], ['Card payment', 'transfer']);
+  // Already has a transfer category (e.g. restored from a backup): nothing added.
+  const again = fakeUpgradeTx({ categories: [...tx.records.categories] }, db);
+  db.stores.transactions = { options: {}, indexes: {} };
+  MIGRATIONS[3](db, again);
+  assert.equal(again.records.categories.length, 2);
 });
 
 test('schema: already up to date runs nothing; unknown versions are refused', () => {
@@ -126,7 +151,7 @@ test('demo data: fictional, valid and consistent', () => {
 
   assert.equal(new Set(demo.categories.map((c) => c.name.toLowerCase())).size, demo.categories.length, 'unique names');
   for (const c of demo.categories) {
-    assert.ok(['expense', 'income', 'saving'].includes(c.kind));
+    assert.ok(['expense', 'income', 'saving', 'transfer'].includes(c.kind));
     assert.ok(c.budgetCents === null || isCents(c.budgetCents));
     assert.ok(['indigo', 'green', 'orange', 'blue', 'purple', 'amber', 'teal', 'pink'].includes(c.color));
   }

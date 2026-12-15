@@ -298,6 +298,7 @@
 
 .row-end {
   flex: none;
+  max-width: 40%; /* a long card name never crowds out the row's title */
   text-align: right;
 }
 
@@ -307,9 +308,12 @@
 }
 
 .row-amount-sub {
+  overflow: hidden;
   color: var(--color-text-muted);
   font-size: var(--text-13);
   font-weight: var(--weight-label);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .row-value {

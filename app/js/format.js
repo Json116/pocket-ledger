@@ -23,9 +23,9 @@ export function formatDaysAway(isoDate, today) {
   return `In ${days} days`;
 }
 
-/** Amount as shown in a row: spending "−$12.50", income "+$12.50", saving "$12.50". */
+/** Amount as shown in a row: spending "−$12.50", income "+$12.50", saving or card payment "$12.50". */
 export function rowAmount(cents, kind) {
   if (kind === 'income') return formatMoney(cents, { sign: 'always' });
-  if (kind === 'saving') return formatMoney(cents);
+  if (kind === 'saving' || kind === 'transfer') return formatMoney(cents);
   return formatMoney(-cents);
 }

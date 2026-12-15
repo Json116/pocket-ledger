@@ -2,6 +2,7 @@
 // (replacing everything, after keeping a copy for "Undo last import"), and undo.
 import { getAll, get, writeMany } from './db.js';
 import { STORES, SCHEMA_VERSION } from './schema.js';
+import { cardPaymentCategory } from './starter-categories.js';
 import { loadSettings, updateSettings } from './settings-store.js';
 import { BACKUP_STORES, buildBackup, validateBackup } from './backup.js';
 import { toISODate } from './dates.js';
@@ -31,6 +32,9 @@ export function replaceOps(backup, settings) {
     ...BACKUP_STORES.flatMap((store) => (backup.data[store] ?? []).map((put) => ({ store, put, restore: true }))),
     // Keep this device's own settings (API key, last export date); take the backup's currency.
     { store: STORES.settings, put: { ...settings, currency: backup.settings.currency } },
+    // A backup from before card payments (schema v4) has no Card payment category.
+    ...((backup.data.categories ?? []).some((c) => c.kind === 'transfer')
+      ? [] : [{ store: STORES.categories, put: cardPaymentCategory() }]),
   ];
 }
 

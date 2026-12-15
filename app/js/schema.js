@@ -4,7 +4,7 @@
 // SCHEMA_VERSION is always MIGRATIONS.length. To change the schema, ADD a new
 // migration at the end. Never edit or remove an existing one: phones already
 // on that version have run it. Every migration must keep existing data.
-import { starterCategories } from './starter-categories.js';
+import { starterCategories, cardPaymentCategory } from './starter-categories.js';
 
 export const DB_NAME = 'pocket-ledger';
 
@@ -66,6 +66,19 @@ export const MIGRATIONS = [
   // 2 -> 3: a store for the automatic copy taken before an import ("Undo last import").
   function addImportUndoStore(db) {
     db.createObjectStore(STORES.importUndo, { keyPath: 'id' });
+  },
+
+  // 3 -> 4: credit cards. Transactions can name the card that paid ("cardAccountId",
+  // indexed; records without one are simply not in the index), and a built-in
+  // "Card payment" category (kind 'transfer') is added if there is none. Existing
+  // records are not changed.
+  function addCardPayments(db, transaction) {
+    transaction.objectStore(STORES.transactions).createIndex('cardAccountId', 'cardAccountId');
+    const categories = transaction.objectStore(STORES.categories);
+    const request = categories.getAll();
+    request.onsuccess = () => {
+      if (!request.result.some((c) => c.kind === 'transfer')) categories.put(cardPaymentCategory());
+    };
   },
 ];
 

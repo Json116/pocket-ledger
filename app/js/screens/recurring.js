@@ -10,6 +10,9 @@ import { parseMoney, centsToDecimalString } from '../money.js';
 import { toISODate } from '../dates.js';
 import { formatDay, rowAmount } from '../format.js';
 import { loadCategories, sortCategories } from '../categories.js';
+import { loadAccounts } from '../accounts.js';
+import { cardChoices, validateCard } from '../cards.js';
+import { cardFields } from './card-fields.js';
 import {
   loadRecurring, saveRecurring, deleteRecurring, runCatchUp, validateRecurring, firstOnOrAfter,
   FREQUENCIES, FREQUENCY_LABELS, RECURRING_NAME_MAX,
@@ -18,6 +21,7 @@ import {
 let currentView = null;
 let navigateTo = null;
 let categoriesCache = [];
+let cardsCache = [];
 let pendingStatus = null;
 
 function itemRow(item, categoriesById) {
@@ -31,14 +35,15 @@ function itemRow(item, categoriesById) {
       : `${FREQUENCY_LABELS[item.frequency]} · Paused`,
     amount: rowAmount(item.amountCents, category?.kind ?? 'expense'),
     amountSub: category?.name ?? 'Unknown category',
-    onClick: () => openRecurringSheet(item, { categories: categoriesCache, onSaved: refresh }),
+    onClick: () => openRecurringSheet(item, { categories: categoriesCache, cards: cardsCache, onSaved: refresh }),
   });
 }
 
 async function draw(view) {
-  const [categories, items] = await Promise.all([loadCategories(), loadRecurring()]);
+  const [categories, items, accounts] = await Promise.all([loadCategories(), loadRecurring(), loadAccounts()]);
   if (!view.isConnected) return;
   categoriesCache = categories;
+  cardsCache = accounts.filter((a) => a.type === 'credit card');
   const byId = new Map(categories.map((c) => [c.id, c]));
   const sorted = [...items].sort((a, b) => (a.nextDueDate < b.nextDueDate ? -1 : a.nextDueDate > b.nextDueDate ? 1 : a.name.localeCompare(b.name)));
   const active = sorted.filter((i) => i.active);
@@ -66,11 +71,16 @@ async function refresh(message) {
 
 /**
  * Add (no item given) or edit sheet. categories: all categories (archived ones are
- * offered only if the item already uses one). onSaved(message) runs after a change.
+ * offered only if the item already uses one). cards: credit card accounts.
+ * onSaved(message) runs after a change.
  */
-export function openRecurringSheet(existing = null, { categories, onSaved } = {}) {
+export function openRecurringSheet(existing = null, { categories, cards: allCards = [], onSaved } = {}) {
   const today = toISODate();
-  const choices = sortCategories(categories.filter((c) => !c.archived || c.id === existing?.categoryId));
+  const cards = cardChoices(allCards, existing?.cardAccountId);
+  const cardIds = new Set(cards.map((c) => c.id));
+  const choices = sortCategories(categories.filter((c) => (!c.archived || c.id === existing?.categoryId)
+    && (cards.length || c.kind !== 'transfer' || c.id === existing?.categoryId)));
+  const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const categoryIds = new Set(categories.map((c) => c.id));
   const state = { active: existing ? existing.active : true };
 
@@ -86,13 +96,17 @@ export function openRecurringSheet(existing = null, { categories, onSaved } = {}
     onChange: (value) => { state.active = value === 'active'; },
   });
   const error = formError();
+  const card = cardFields({
+    cards, category, kindOf: (id) => categoriesById.get(id)?.kind ?? 'expense',
+    cardAccountId: existing ? (existing.cardAccountId ?? null) : undefined,
+  });
 
   openSheet({
     title: existing ? 'Edit recurring item' : 'Add recurring item',
     focus: existing ? null : name,
     body: [
       listGroup(fieldRow('Name', name), fieldRow('Amount', amount)),
-      listGroup(fieldRow('Category', category), fieldRow('Repeats', frequency), fieldRow('Next date', date)),
+      listGroup(fieldRow('Category', category), card.rows, fieldRow('Repeats', frequency), fieldRow('Next date', date)),
       footnote('If the next date is today or earlier, its transactions are added when you save. Edits don’t change transactions already added.'),
       listGroup(fieldBlock('Status', status)),
       error,
@@ -106,12 +120,20 @@ export function openRecurringSheet(existing = null, { categories, onSaved } = {}
         frequency: frequency.value,
         nextDueDate: date.value,
         active: state.active,
+        cardAccountId: card.value(),
       };
       const problem = validateRecurring(record, categoryIds);
       if (problem) {
         error.textContent = problem.message;
         error.hidden = false;
         ({ name, amount, category, frequency, date })[problem.field]?.focus();
+        return false;
+      }
+      const cardMessage = validateCard(record.cardAccountId, card.kind(), cardIds);
+      if (cardMessage) {
+        error.textContent = cardMessage;
+        error.hidden = false;
+        card.focus();
         return false;
       }
       const dateChanged = !existing || existing.nextDueDate !== record.nextDueDate || existing.frequency !== record.frequency;
@@ -138,7 +160,7 @@ export function openRecurringSheet(existing = null, { categories, onSaved } = {}
 
 export default {
   addLabel: 'Add recurring item',
-  onAdd: () => openRecurringSheet(null, { categories: categoriesCache, onSaved: refresh }),
+  onAdd: () => openRecurringSheet(null, { categories: categoriesCache, cards: cardsCache, onSaved: refresh }),
   async render(view, { navigate }) {
     currentView = view;
     navigateTo = navigate;

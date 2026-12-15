@@ -7,6 +7,7 @@ import { isCents, sumCents } from './money.js';
 import { isISODate, daysBetween } from './dates.js';
 import { newId } from './records.js';
 import { mortgageSummary } from './mortgage.js';
+import { cardBalance, isCard } from './cards.js';
 
 // type -> label, group, icon and tile colour ('debt' = negative tile, as in the spec)
 export const ACCOUNT_TYPES = {
@@ -54,11 +55,14 @@ export function staleDays(latestDate, today) {
 
 /**
  * Each account with its current balance. A mortgage with its loan details takes its
- * balance from the schedule (never stale). Returns [{ account, balanceCents, date,
- * staleDays, mortgage: { details, summary } or null }] in display order (balanceCents
- * and date are null with no entries).
+ * balance from the schedule (never stale). A credit card's balance is its latest
+ * statement plus purchases and minus payments since (cards.js); its date and staleness
+ * are the statement's. Returns [{ account, balanceCents, date, staleDays,
+ * mortgage: { details, summary } or null, card: cardBalance result or null }] in
+ * display order (balanceCents and date are null with no entries).
+ *   cards  { transactions (those with a cardAccountId), categoriesById }
  */
-export function accountSummaries(accounts, balances, today, mortgages = []) {
+export function accountSummaries(accounts, balances, today, mortgages = [], cards = null) {
   const byAccount = new Map();
   for (const b of balances) {
     if (!byAccount.has(b.accountId)) byAccount.set(b.accountId, []);
@@ -70,7 +74,19 @@ export function accountSummaries(accounts, balances, today, mortgages = []) {
     const details = account.type === 'mortgage' ? detailsByAccount.get(account.id) : null;
     if (details) {
       const summary = mortgageSummary(details, entries, today);
-      return { account, balanceCents: summary.balanceCents, date: today, staleDays: null, mortgage: { details, summary } };
+      return { account, balanceCents: summary.balanceCents, date: today, staleDays: null, mortgage: { details, summary }, card: null };
+    }
+    if (isCard(account) && cards) {
+      const card = cardBalance(entries, cards.transactions.filter((t) => t.cardAccountId === account.id), cards.categoriesById, today);
+      const hasAny = card.statement || card.activity.length;
+      return {
+        account,
+        balanceCents: hasAny ? card.balanceCents : null,
+        date: card.statement?.date ?? null,
+        staleDays: staleDays(card.statement?.date, today),
+        mortgage: null,
+        card,
+      };
     }
     const latest = latestBalance(entries);
     return {
@@ -79,6 +95,7 @@ export function accountSummaries(accounts, balances, today, mortgages = []) {
       date: latest?.date ?? null,
       staleDays: staleDays(latest?.date, today),
       mortgage: null,
+      card: null,
     };
   });
 }
@@ -211,15 +228,22 @@ export function deleteBalance(id) {
   return writeMany([{ store: STORES.balances, delete: id }]);
 }
 
-/** Deletes an account with its balance history and mortgage details. */
+/**
+ * Deletes an account with its balance history and mortgage details. Transactions and
+ * recurring items paid with it (a card) are kept, without the card.
+ */
 export async function deleteAccount(id) {
-  const [balances, mortgages] = await Promise.all([
+  const [balances, mortgages, paidWith, recurring] = await Promise.all([
     loadAccountBalances(id),
     getAllByIndex(STORES.mortgages, 'accountId', id),
+    getAllByIndex(STORES.transactions, 'cardAccountId', id),
+    getAll(STORES.recurring),
   ]);
   await writeMany([
     ...balances.map((b) => ({ store: STORES.balances, delete: b.id })),
     ...mortgages.map((m) => ({ store: STORES.mortgages, delete: m.id })),
+    ...paidWith.map((t) => ({ store: STORES.transactions, put: { ...t, cardAccountId: null } })),
+    ...recurring.filter((r) => r.cardAccountId === id).map((r) => ({ store: STORES.recurring, put: { ...r, cardAccountId: null } })),
     { store: STORES.accounts, delete: id },
   ]);
 }

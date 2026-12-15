@@ -12,14 +12,15 @@ import { formatMoney, parseMoney, centsToDecimalString } from '../money.js';
 import {
   loadCategories, sortCategories, validateCategory, newCategoryDefaults, nextSortOrder, moveCategory,
   saveCategory, saveCategories, categoryUsage, deleteCategory,
-  CATEGORY_KINDS, KIND_LABELS, CATEGORY_ICONS, NAME_MAX_LENGTH,
+  CATEGORY_KINDS, EDITABLE_KINDS, KIND_LABELS, CATEGORY_ICONS, NAME_MAX_LENGTH,
 } from '../categories.js';
 
-const SECTION_TITLES = { expense: 'Expenses', income: 'Income', saving: 'Saving & investing' };
+const SECTION_TITLES = { expense: 'Expenses', income: 'Income', saving: 'Saving & investing', transfer: 'Card payments' };
 const ICON_LABELS = {
   'shopping-cart': 'Cart', utensils: 'Fork and knife', house: 'House', zap: 'Bolt', car: 'Car',
   heart: 'Heart', 'shopping-bag': 'Bag', film: 'Film', repeat: 'Repeat', gift: 'Gift',
   briefcase: 'Briefcase', 'piggy-bank': 'Piggy bank', 'trending-up': 'Trend', ellipsis: 'Dots',
+  'credit-card': 'Card',
 };
 
 let currentView = null;
@@ -30,6 +31,7 @@ function subtitle(category) {
   if (category.archived) return `Archived · ${KIND_LABELS[category.kind]}`;
   if (category.kind === 'income') return 'Income';
   if (category.kind === 'saving') return 'Saved or invested';
+  if (category.kind === 'transfer') return 'Pays off a card; not spending';
   return category.budgetCents ? `${formatMoney(category.budgetCents, { cents: false })} a month` : 'No budget';
 }
 
@@ -60,6 +62,7 @@ async function draw(view) {
 
   const sections = CATEGORY_KINDS.map((kind) => {
     const group = active.filter((c) => c.kind === kind);
+    if (kind === 'transfer' && !group.length) return null; // archived, or none
     return [
       sectionHeader(SECTION_TITLES[kind]),
       group.length
@@ -81,6 +84,7 @@ async function draw(view) {
         })))
         : emptyState({ title: 'None yet', text: 'Tap + to add a category.' }),
       kind === 'expense' ? footnote('Budgets are monthly. Spending in categories without a budget is grouped as Unbudgeted.') : null,
+      kind === 'transfer' ? footnote('Paying a credit card bill. It lowers the card’s balance and isn’t counted as spending, because the purchases already were.') : null,
     ];
   });
 
@@ -120,9 +124,11 @@ function openCategorySheet(existing = null) {
     onChange: (value) => { state.icon = value; },
   });
   const colors = colorPicker({ selected: state.color, onChange: (value) => { state.color = value; icons.setColor(value); } });
+  // The built-in Card payment category keeps its type (it can't become spending).
+  const fixedKind = start.kind === 'transfer';
   const kind = segmented({
     label: 'Type',
-    options: CATEGORY_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] })),
+    options: EDITABLE_KINDS.map((k) => ({ value: k, label: KIND_LABELS[k] })),
     selected: state.kind,
     onChange: (value) => { state.kind = value; showBudget(); },
   });
@@ -144,7 +150,7 @@ function openCategorySheet(existing = null) {
     footnote(existing.archived
       ? 'Archived categories are hidden from the budget and the category list when adding transactions.'
       : 'Archiving hides it from the budget and when adding transactions. Past transactions keep it.'),
-    listGroup(rowButton('Delete category', { tone: 'negative', onClick: () => startDelete(existing, () => sheet.close()) })),
+    fixedKind ? null : listGroup(rowButton('Delete category', { tone: 'negative', onClick: () => startDelete(existing, () => sheet.close()) })),
   ] : [];
 
   sheet = openSheet({
@@ -152,7 +158,7 @@ function openCategorySheet(existing = null) {
     focus: existing ? null : name,
     body: [
       listGroup(fieldRow('Name', name)),
-      listGroup(fieldBlock('Type', kind)),
+      fixedKind ? null : listGroup(fieldBlock('Type', kind)),
       budgetGroup,
       budgetNote,
       listGroup(fieldBlock('Colour', colors), fieldBlock('Icon', icons)),
@@ -198,7 +204,8 @@ async function startDelete(category, closeEditSheet) {
     return;
   }
 
-  const targets = sortCategories(categoriesCache.filter((c) => c.id !== category.id && !c.archived));
+  // Never into Card payment: purchases would become payments.
+  const targets = sortCategories(categoriesCache.filter((c) => c.id !== category.id && !c.archived && c.kind !== 'transfer'));
   const what = [
     transactions.length ? `${transactions.length} transaction${transactions.length === 1 ? '' : 's'}` : null,
     recurring.length ? `${recurring.length} recurring item${recurring.length === 1 ? '' : 's'}` : null,

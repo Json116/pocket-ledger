@@ -29,3 +29,16 @@ export function starterCategories(now = new Date()) {
     name, kind, budgetCents: null, color, icon, sortOrder, archived: false,
   }, now));
 }
+
+export const CARD_PAYMENT_NAME = 'Card payment';
+
+/**
+ * The built-in "Card payment" category (kind 'transfer': pays off a credit card and
+ * isn't spending). Added by schema migration v4, and with the starter categories.
+ */
+export function cardPaymentCategory(now = new Date()) {
+  return stamp({
+    name: CARD_PAYMENT_NAME, kind: 'transfer', budgetCents: null, color: 'indigo',
+    icon: 'credit-card', sortOrder: 0, archived: false,
+  }, now);
+}

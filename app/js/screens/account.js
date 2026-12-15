@@ -14,6 +14,9 @@ import { niceRange } from '../budget-charts.js';
 import { routeParam } from '../route.js';
 import { loadMortgage } from '../mortgage.js';
 import { mortgageSections, setupCard } from './mortgage.js';
+import { cardBalance, isCard, loadCardTransactions } from '../cards.js';
+import { loadCategories } from '../categories.js';
+import { formatDay } from '../format.js';
 import {
   ACCOUNT_TYPES, ACCOUNT_NAME_MAX, isLiability, latestBalance, staleDays, signedBalance, balanceHistory,
   apyProjection, historyPoints, validateAccount, validateBalance, parseApy, loadAccounts, loadAccountBalances,
@@ -43,7 +46,9 @@ function changeText(changeCents) {
 let currentView = null;
 
 async function draw(view, id, navigate) {
-  const [accounts, entries, details] = await Promise.all([loadAccounts(), loadAccountBalances(id), loadMortgage(id)]);
+  const [accounts, entries, details, cardTransactions, categories] = await Promise.all([
+    loadAccounts(), loadAccountBalances(id), loadMortgage(id), loadCardTransactions(id), loadCategories(),
+  ]);
   if (!view.isConnected) return;
   const account = accounts.find((a) => a.id === id);
   const back = headerButton({ iconName: 'chevron-left', label: 'Back to Accounts', onClick: () => navigate('accounts') });
@@ -102,6 +107,11 @@ async function draw(view, id, navigate) {
     return;
   }
 
+  if (isCard(account)) {
+    setChildren(view, header, cardSections({ account, entries, cardTransactions, categories, today, historyRows, refresh }));
+    return;
+  }
+
   let chart = null;
   if (entries.length >= 2) {
     const points = historyPoints(entries);
@@ -135,6 +145,59 @@ async function draw(view, id, navigate) {
   );
 }
 
+/**
+ * A credit card: its balance is the latest statement plus purchases and minus card
+ * payments made since (entered in Budget). Statements are the card's balance entries.
+ */
+function cardSections({ account, entries, cardTransactions, categories, today, historyRows, refresh }) {
+  const categoriesById = new Map(categories.map((c) => [c.id, c]));
+  const bal = cardBalance(entries, cardTransactions, categoriesById, today);
+  const hasAny = bal.statement || bal.activity.length;
+  const stale = staleDays(bal.statement?.date, today);
+  // What you owe, worked out: statement + purchases − payments since.
+  const parts = [
+    bal.statement ? `Owed: ${formatMoney(bal.statement.balanceCents)} statement (${formatDay(bal.statement.date)})` : 'Owed: no statement yet',
+    bal.purchasesCents ? `+ ${formatMoney(bal.purchasesCents)} purchases` : null,
+    bal.paymentsCents ? `− ${formatMoney(bal.paymentsCents)} payments` : null,
+  ].filter(Boolean);
+
+  return [
+    card(
+      h('p', { class: 'card-label' }, 'Balance'),
+      h('p', { class: 'summary-value num' }, hasAny ? balanceText(account, bal.balanceCents) : '—'),
+      h('p', { class: 'card-sub num' }, parts.join(' ')),
+      chipRow(
+        chip(account.archived ? 'Credit card · Archived' : 'Credit card'),
+        bal.statement
+          ? (stale ? chip(`Statement ${stale} days old`, 'warning') : chip(`Statement ${formatDateLong(bal.statement.date)}`))
+          : chip('No statement yet', 'warning'),
+      ),
+    ),
+    button('Update from statement', { onClick: () => openBalanceSheet(account, null, { latest: bal.statement, onSaved: refresh, statement: true }) }),
+    sectionHeader(bal.statement ? 'Since the statement' : 'Purchases and payments'),
+    bal.activity.length
+      ? listGroup(bal.activity.map((t) => {
+        const category = categoriesById.get(t.categoryId);
+        const payment = category.kind === 'transfer';
+        return listRow({
+          iconName: category.icon,
+          color: category.color,
+          title: t.note || category.name,
+          subtitle: `${formatDay(t.date)}${t.note ? ` · ${category.name}` : ''}`,
+          // As it changes the balance (and net worth), like the rest of the app:
+          // a purchase is −, a payment +.
+          amount: payment ? formatMoney(t.amountCents, { sign: 'always' }) : formatMoney(-t.amountCents),
+          amountSub: payment ? 'Payment' : 'Purchase',
+          amountSubTone: payment ? 'positive' : 'muted',
+        });
+      }))
+      : footnote('Nothing yet. In Budget, choose this card under “Paid with” on an expense, or add a Card payment.'),
+    sectionHeader('Statements'),
+    historyRows.length ? listGroup(historyRows) : footnote('Enter the balance from your statement. Purchases and payments after its date are added from Budget.'),
+    footnote('Interest and fees show up with your next statement.'),
+  ];
+}
+
 /** Add (entry null) or edit one balance entry. */
 export function openBalanceSheet(account, entry, { latest = null, onSaved, statement = false } = {}) {
   const today = toISODate();
@@ -151,7 +214,9 @@ export function openBalanceSheet(account, entry, { latest = null, onSaved, state
     focus: entry ? null : amount,
     body: [
       listGroup(fieldRow(label, amount), fieldRow('Date', date)),
-      footnote(statement || account.type === 'mortgage'
+      footnote(isCard(account)
+        ? 'The balance on your statement. Purchases and payments in Budget after this date are added to it; ones on or before it are already included.'
+        : statement || account.type === 'mortgage'
         ? 'The balance after that day’s payment, from your statement. The schedule continues from it.'
         : isLiability(account)
         ? 'Enter what you owe as a positive number, as on your statement. One entry per day: a date that already has one is replaced.'

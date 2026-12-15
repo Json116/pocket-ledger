@@ -16,6 +16,9 @@ import { toISODate, monthKey, addMonths, formatMonthShort, formatMonthName } fro
 import { formatDay, formatWeekday, formatDaysAway, rowAmount } from '../format.js';
 import { loadRecurring, upcoming, UPCOMING_DAYS } from '../recurring.js';
 import { openRecurringSheet } from './recurring.js';
+import { cardFields } from './card-fields.js';
+import { cardChoices, lastCardUsed, validateCard } from '../cards.js';
+import { loadAccounts } from '../accounts.js';
 import { formatMoney, formatMoneyCompact, parseMoney, centsToDecimalString } from '../money.js';
 import { loadCategories, categoriesForPicker } from '../categories.js';
 import {
@@ -30,6 +33,8 @@ let drawToken = 0;
 // within the tap (iOS only opens the keypad for focus inside a user gesture).
 let pickerData = null;
 let navigateTo = null;
+// Card names by account id (all cards, archived too), for transaction rows.
+let cardNames = new Map();
 
 const whole = { cents: false };
 const MAX_UPCOMING_ROWS = 8;
@@ -110,16 +115,22 @@ function transactionRow(t, categoriesById, onChange) {
   const category = categoriesById.get(t.categoryId);
   const name = category?.name ?? 'Unknown category';
   const kind = category?.kind ?? 'expense';
+  const cardName = t.cardAccountId ? cardNames.get(t.cardAccountId) : null;
+  // Date first: on a narrow phone it's the end (the category, also shown by the icon) that's cut.
+  const parts = kind === 'transfer'
+    ? [formatDay(t.date), cardName ? `To ${cardName}` : null]
+    : [formatDay(t.date), t.note ? name : null];
   return listRow({
     iconName: category?.icon ?? 'ellipsis',
     color: category?.color ?? 'indigo',
     title: t.note || name,
     subtitle: [
-      t.note ? `${name} · ${formatDay(t.date)}` : formatDay(t.date),
+      parts.filter(Boolean).join(' · '),
       t.recurringId ? h('span', { class: 'recurring-mark', role: 'img', 'aria-label': 'Recurring', title: 'Recurring' }, icon('repeat', 'icon icon-inline')) : null,
     ],
     amount: rowAmount(t.amountCents, kind),
-    amountSub: kind === 'income' ? 'Income' : kind === 'saving' ? 'Saved' : null,
+    // An expense paid by card names the card under the amount.
+    amountSub: kind === 'income' ? 'Income' : kind === 'saving' ? 'Saved' : kind === 'transfer' ? 'Card payment' : cardName,
     amountSubTone: kind === 'income' ? 'positive' : 'muted',
     onClick: () => openTransactionSheet(t, { onChange }),
   });
@@ -149,7 +160,7 @@ function upcomingSection(items, categoriesById, categories) {
         subtitle: formatWeekday(date),
         amount: rowAmount(item.amountCents, category?.kind ?? 'expense'),
         amountSub: formatDaysAway(date, today),
-        onClick: () => openRecurringSheet(item, { categories, onSaved: () => currentView && draw(currentView) }),
+        onClick: () => openRecurringSheet(item, { categories, cards: pickerData?.cards ?? [], onSaved: () => currentView && draw(currentView) }),
       });
     })),
     next.length > shown.length ? footnote(`And ${next.length - shown.length} more in the next ${UPCOMING_DAYS} days.`) : null,
@@ -215,12 +226,13 @@ function trendChart(totals) {
 async function draw(view) {
   const token = (drawToken += 1);
   const months = monthsEnding(month, 12);
-  const [categories, transactions, recent, recurringItems, yearTransactions] = await Promise.all([
+  const [categories, transactions, recent, recurringItems, yearTransactions, accounts] = await Promise.all([
     loadCategories(), loadMonthTransactions(month), loadRecentTransactions(monthKey(toISODate())), loadRecurring(),
-    loadTransactionsBetween(months[0], months.at(-1)),
+    loadTransactionsBetween(months[0], months.at(-1)), loadAccounts(),
   ]);
   if (token !== drawToken || !view.isConnected) return; // a newer draw has started
-  pickerData = { categories, recent };
+  pickerData = { categories, recent, accounts, cards: cardChoices(accounts) };
+  cardNames = new Map(accounts.filter((a) => a.type === 'credit card').map((a) => [a.id, a.name]));
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const summary = summarize(transactions, categoriesById);
   const grid = budgetGrid(categories, transactions);
@@ -289,9 +301,12 @@ function openCategorySheet({ title, categoryIds, budgetCents }) {
 function openTransactionSheet(existing = null, { onChange } = {}) {
   if (!pickerData) return; // the screen hasn't loaded yet
   const today = toISODate();
-  const { categories, recent } = pickerData;
-  const choices = categoriesForPicker(categories, recent, existing?.categoryId);
+  const { categories, recent, accounts } = pickerData;
+  const cards = cardChoices(accounts, existing?.cardAccountId);
+  const cardIds = new Set(cards.map((c) => c.id));
+  const choices = categoriesForPicker(categories, recent, existing?.categoryId, { hasCards: cards.length > 0 });
   const categoryIds = new Set(categories.map((c) => c.id));
+  const categoriesById = new Map(categories.map((c) => [c.id, c]));
 
   const amount = amountInput({
     name: 'amount',
@@ -304,13 +319,24 @@ function openTransactionSheet(existing = null, { onChange } = {}) {
   const date = dateInput({ name: 'date', value: existing?.date ?? today, required: true });
   const note = textInput({ name: 'note', placeholder: 'Optional', maxlength: NOTE_MAX_LENGTH, value: existing?.note ?? null });
   const error = formError();
+  const kindOf = (id) => categoriesById.get(id)?.kind ?? 'expense';
+  const card = cardFields({
+    cards, category, kindOf,
+    cardAccountId: existing ? (existing.cardAccountId ?? null) : undefined,
+    defaultCardId: lastCardUsed(recent, categoriesById, cardIds),
+  });
+  // The date is the purchase date for an expense (a card counts it from that day).
+  const dateRow = fieldRow('Date', date);
+  const syncDateLabel = () => { dateRow.querySelector('label').textContent = kindOf(category.value) === 'expense' ? 'Purchase date' : 'Date'; };
+  category.addEventListener('change', syncDateLabel);
+  syncDateLabel();
 
   openSheet({
     title: existing ? 'Edit transaction' : 'Add transaction',
     focus: existing ? null : amount, // opens the number keypad straight away when adding
     body: [
-      listGroup(fieldRow('Amount', amount)),
-      listGroup(fieldRow('Category', category), fieldRow('Date', date), fieldRow('Note', note)),
+      listGroup(fieldRow('Amount', amount), dateRow),
+      listGroup(fieldRow('Category', category), card.rows, fieldRow('Note', note)),
       error,
     ],
     onSave: async () => {
@@ -320,12 +346,20 @@ function openTransactionSheet(existing = null, { onChange } = {}) {
         categoryId: category.value,
         date: date.value,
         note: note.value,
+        cardAccountId: card.value(),
       };
       const message = validateTransaction(record, categoryIds);
       if (message) {
         error.textContent = message;
         error.hidden = false;
         (record.amountCents == null || record.amountCents <= 0 ? amount : date).focus();
+        return false;
+      }
+      const cardMessage = validateCard(record.cardAccountId, card.kind(), cardIds);
+      if (cardMessage) {
+        error.textContent = cardMessage;
+        error.hidden = false;
+        card.focus();
         return false;
       }
       const saved = await saveTransaction(record);

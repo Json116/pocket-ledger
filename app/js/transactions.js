@@ -46,6 +46,7 @@ export function summarize(transactions, categoriesById) {
   const byCategory = new Map();
   for (const t of transactions) {
     const kind = categoriesById.get(t.categoryId)?.kind ?? 'expense';
+    if (kind === 'transfer') continue; // a card payment: the purchases already counted
     if (kind === 'income') income.push(t.amountCents);
     else if (kind === 'saving') saved.push(t.amountCents);
     else {
@@ -86,11 +87,14 @@ export async function loadRecentTransactions(currentKey, months = 6) {
 }
 
 /** Saves a new or changed transaction. Returns the saved record. */
-export function saveTransaction({ id, createdAt, amountCents, date, categoryId, note, recurringId = null }) {
+export function saveTransaction(transaction) {
+  return put(STORES.transactions, transactionRecord(transaction));
+}
+
+/** The fields a transaction is saved with (cardAccountId: the card that paid, or the card a payment is for). */
+export function transactionRecord({ id, createdAt, amountCents, date, categoryId, note, recurringId = null, cardAccountId = null }) {
   const trimmed = (note ?? '').trim();
-  return put(STORES.transactions, {
-    id, createdAt, amountCents, date, categoryId, note: trimmed || null, recurringId,
-  });
+  return { id, createdAt, amountCents, date, categoryId, note: trimmed || null, recurringId, cardAccountId };
 }
 
 export function deleteTransaction(id) {

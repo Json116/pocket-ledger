@@ -103,6 +103,7 @@ export function validateBackup(backup) {
   if (errors.length) return finish();
 
   const { categories = [], transactions = [], recurring = [], accounts = [], balances = [], mortgages = [], trades = [] } = backup.data;
+  const cardIds = new Set(accounts.filter((a) => a?.type === 'credit card').map((a) => a.id));
   const names = new Set();
   categories.forEach((c, i) => {
     const label = `Category ${i + 1}`;
@@ -124,6 +125,7 @@ export function validateBackup(backup) {
     if (!ids.categories.has(t.categoryId)) add(`${label} belongs to a category that isn’t in the backup.`);
     if (!optionalString(t.note, NOTE_MAX_LENGTH)) add(`${label} has an invalid note.`);
     if (t.recurringId != null && !ids.recurring.has(t.recurringId)) add(`${label} belongs to a recurring item that isn’t in the backup.`);
+    if (t.cardAccountId != null && !cardIds.has(t.cardAccountId)) add(`${label} was paid with a card that isn’t in the backup.`);
   });
   recurring.forEach((r, i) => {
     const label = `Recurring item ${i + 1}`;
@@ -133,6 +135,7 @@ export function validateBackup(backup) {
     if (!FREQUENCIES.includes(r.frequency)) add(`${label} (${r.name}) has an unknown frequency.`);
     if (!isISODate(r.nextDueDate) || !isISODate(r.startDate ?? r.nextDueDate)) add(`${label} (${r.name}) has an invalid date.`);
     if (typeof r.active !== 'boolean') add(`${label} (${r.name}) has no active flag.`);
+    if (r.cardAccountId != null && !cardIds.has(r.cardAccountId)) add(`${label} (${r.name}) is paid with a card that isn’t in the backup.`);
   });
   const accountNames = new Set();
   accounts.forEach((a, i) => {

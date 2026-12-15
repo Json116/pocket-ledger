@@ -4,8 +4,11 @@ import { STORES } from './schema.js';
 import { CATEGORY_COLORS } from './ui/components.js';
 export { STARTER_CATEGORIES, starterCategories } from './starter-categories.js';
 
-export const CATEGORY_KINDS = ['expense', 'income', 'saving'];
-export const KIND_LABELS = { expense: 'Expense', income: 'Income', saving: 'Saving' };
+// 'transfer' is only the built-in Card payment category (not spending; see cards.js).
+export const CATEGORY_KINDS = ['expense', 'income', 'saving', 'transfer'];
+/** Kinds a category can be given in Manage categories. */
+export const EDITABLE_KINDS = ['expense', 'income', 'saving'];
+export const KIND_LABELS = { expense: 'Expense', income: 'Income', saving: 'Saving', transfer: 'Card payment' };
 
 /** Categories in display order: kind (expense, income, saving), then sortOrder, then name. */
 export function sortCategories(categories) {
@@ -18,10 +21,11 @@ export function sortCategories(categories) {
 /**
  * Categories for the transaction picker: the most recently used first (by transaction
  * date, then when it was entered), then the rest in display order. Archived categories
- * are left out, except `keepId` (the category of the transaction being edited).
+ * are left out, except `keepId` (the category of the transaction being edited), and so
+ * is Card payment while there are no cards (hasCards false).
  */
-export function categoriesForPicker(categories, transactions, keepId = null) {
-  const usable = categories.filter((c) => !c.archived || c.id === keepId);
+export function categoriesForPicker(categories, transactions, keepId = null, { hasCards = true } = {}) {
+  const usable = categories.filter((c) => (!c.archived || c.id === keepId) && (hasCards || c.kind !== 'transfer' || c.id === keepId));
   const lastUsed = new Map();
   for (const t of transactions) {
     const key = `${t.date}|${t.createdAt ?? ''}`;
@@ -43,7 +47,7 @@ export const NAME_MAX_LENGTH = 40;
 // Icons a category can use (all in icons/icons.svg).
 export const CATEGORY_ICONS = [
   'shopping-cart', 'utensils', 'house', 'zap', 'car', 'heart', 'shopping-bag',
-  'film', 'repeat', 'gift', 'briefcase', 'piggy-bank', 'trending-up', 'ellipsis',
+  'film', 'repeat', 'gift', 'briefcase', 'piggy-bank', 'trending-up', 'ellipsis', 'credit-card',
 ];
 
 /**

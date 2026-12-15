@@ -4,7 +4,7 @@
 import { toISODate, monthKey, addMonths, dayInMonth, addDays } from './dates.js';
 import { recurringTransactionId } from './recurring.js';
 import { newId } from './records.js';
-import { STARTER_CATEGORIES } from './starter-categories.js';
+import { STARTER_CATEGORIES, cardPaymentCategory } from './starter-categories.js';
 
 // Demo budgets (cents) for some starter categories; the rest have none.
 const DEMO_BUDGETS = {
@@ -12,24 +12,25 @@ const DEMO_BUDGETS = {
   Shopping: 20000, Entertainment: 10000, Subscriptions: 5000,
 };
 
-// Per month: [category name, day of month, amount in cents, note]
+// Per month: [category name, day of month, amount in cents, note, paid with the demo card?]
 const MONTH_PATTERN = [
   ['Salary', 1, 400000, 'Demo paycheck'],
   ['Housing', 1, 150000, 'Demo rent'],
   ['Groceries', 3, 8765, 'Demo groceries'],
-  ['Dining out', 5, 2450, 'Demo cafe'],
+  ['Dining out', 5, 2450, 'Demo cafe', true],
   ['Utilities', 7, 11111, 'Demo power bill'],
-  ['Subscriptions', 8, 1599, 'Demo streaming'],
+  ['Subscriptions', 8, 1599, 'Demo streaming', true],
   ['Groceries', 10, 12345, 'Demo groceries'],
   ['Transport', 12, 4500, 'Demo fuel'],
-  ['Entertainment', 14, 3200, 'Demo cinema'],
+  ['Entertainment', 14, 3200, 'Demo cinema', true],
   ['Salary', 15, 400000, 'Demo paycheck'],
   ['Savings', 15, 50000, 'Demo savings transfer'],
   ['Investments', 16, 25000, 'Demo investing'],
   ['Groceries', 17, 9999, 'Demo groceries'],
-  ['Shopping', 19, 5678, 'Demo shoes'],
+  ['Shopping', 19, 5678, 'Demo shoes', true],
+  ['Card payment', 20, 15000, 'Demo card payment', true],
   ['Health', 21, 3000, 'Demo pharmacy'],
-  ['Dining out', 23, 4321, 'Demo dinner'],
+  ['Dining out', 23, 4321, 'Demo dinner', true],
   ['Groceries', 24, 11000, 'Demo groceries'],
   ['Gifts', 26, 2500, 'Demo gift'],
   ['Other income', 28, 10000, 'Demo refund'],
@@ -60,7 +61,10 @@ export function buildDemoData(today = new Date()) {
   const categories = STARTER_CATEGORIES.map(([name, kind, color, icon], sortOrder) => ({
     id: newId(), name, kind, budgetCents: DEMO_BUDGETS[name] ?? null, color, icon, sortOrder, archived: false,
   }));
+  const { createdAt, updatedAt, ...cardPayment } = cardPaymentCategory(today);
+  categories.push({ ...cardPayment, id: newId() });
   const byName = new Map(categories.map((c) => [c.name, c.id]));
+  const cardId = newId(); // the demo credit card's account id
 
   // Recurring items: two monthly ones that match the pattern below (their past
   // transactions are marked as theirs) and a yearly one due in 20 days.
@@ -72,20 +76,22 @@ export function buildDemoData(today = new Date()) {
     } else {
       nextDueDate = addDays(todayISO, 20);
     }
-    return { id: newId(), name, amountCents, categoryId: byName.get(categoryName), frequency, nextDueDate, startDate: nextDueDate, active: true };
+    const cardAccountId = name === 'Demo streaming' ? cardId : null;
+    return { id: newId(), name, amountCents, categoryId: byName.get(categoryName), frequency, nextDueDate, startDate: nextDueDate, active: true, cardAccountId };
   });
   const recurringByName = new Map(recurring.map((r) => [r.name, r]));
 
   const transactions = [];
   for (const offset of [-2, -1, 0]) {
     const month = addMonths(thisMonth, offset);
-    for (const [categoryName, day, amountCents, note] of MONTH_PATTERN) {
+    for (const [categoryName, day, amountCents, note, onCard] of MONTH_PATTERN) {
       const date = dayInMonth(month, day);
       if (date > todayISO) continue; // nothing in the future
       const item = recurringByName.get(note);
       transactions.push({
         id: item ? recurringTransactionId(item.id, date) : newId(),
         date, amountCents, categoryId: byName.get(categoryName), note, recurringId: item?.id ?? null,
+        cardAccountId: onCard ? cardId : null,
       });
     }
   }
@@ -93,7 +99,7 @@ export function buildDemoData(today = new Date()) {
   const accounts = [];
   const balances = [];
   ACCOUNTS.forEach(([name, type, apyPercent, history], sortOrder) => {
-    const account = { id: newId(), name, type, apyPercent, sortOrder, archived: false };
+    const account = { id: type === 'credit card' ? cardId : newId(), name, type, apyPercent, sortOrder, archived: false };
     accounts.push(account);
     history.forEach((balanceCents, i) => {
       if (balanceCents == null) return;
