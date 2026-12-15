@@ -177,3 +177,23 @@ export function selectInput(options, { value, ...props } = {}) {
   if (value != null) select.value = value;
   return select;
 }
+
+/**
+ * Stacked bar (budget summary): segments [{ color, value, label }], each sized by its
+ * share of the total. Sizes are set through the style object (allowed by the CSP).
+ */
+export function stackedBar(segments, { label } = {}) {
+  const bar = h('div', { class: 'stacked-bar', role: 'img', 'aria-label': label });
+  for (const segment of segments) {
+    if (!(segment.value > 0)) continue;
+    const el = h('span', { class: ['stacked-segment', `cat-${segment.color}`], title: segment.label });
+    el.style.flexGrow = String(segment.value);
+    bar.append(el);
+  }
+  return bar;
+}
+
+/** Inline error message for a form (announced to screen readers). */
+export function formError() {
+  return h('p', { class: 'form-error', role: 'alert', hidden: true });
+}

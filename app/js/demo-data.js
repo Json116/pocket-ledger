@@ -3,25 +3,13 @@
 // fills the current and previous two months. Later build steps extend it.
 import { toISODate, monthKey, addMonths, dayInMonth } from './dates.js';
 import { newId } from './records.js';
+import { STARTER_CATEGORIES } from './starter-categories.js';
 
-const CATEGORIES = [
-  // name, kind, demo budget (cents) or null, colour, icon
-  ['Groceries', 'expense', 60000, 'green', 'shopping-cart'],
-  ['Dining out', 'expense', 25000, 'orange', 'utensils'],
-  ['Housing', 'expense', 150000, 'indigo', 'house'],
-  ['Utilities', 'expense', 20000, 'blue', 'zap'],
-  ['Transport', 'expense', 15000, 'purple', 'car'],
-  ['Health', 'expense', null, 'teal', 'heart'],
-  ['Shopping', 'expense', 20000, 'pink', 'shopping-bag'],
-  ['Entertainment', 'expense', 10000, 'amber', 'film'],
-  ['Subscriptions', 'expense', 5000, 'blue', 'repeat'],
-  ['Gifts', 'expense', null, 'pink', 'gift'],
-  ['Other', 'expense', null, 'indigo', 'ellipsis'],
-  ['Salary', 'income', null, 'green', 'briefcase'],
-  ['Other income', 'income', null, 'teal', 'ellipsis'],
-  ['Savings', 'saving', null, 'green', 'piggy-bank'],
-  ['Investments', 'saving', null, 'indigo', 'trending-up'],
-];
+// Demo budgets (cents) for some starter categories; the rest have none.
+const DEMO_BUDGETS = {
+  Groceries: 60000, 'Dining out': 25000, Housing: 150000, Utilities: 20000, Transport: 15000,
+  Shopping: 20000, Entertainment: 10000, Subscriptions: 5000,
+};
 
 // Per month: [category name, day of month, amount in cents, note]
 const MONTH_PATTERN = [
@@ -58,8 +46,8 @@ export function buildDemoData(today = new Date()) {
   const todayISO = toISODate(today);
   const thisMonth = monthKey(todayISO);
 
-  const categories = CATEGORIES.map(([name, kind, budgetCents, color, icon], sortOrder) => ({
-    id: newId(), name, kind, budgetCents, color, icon, sortOrder, archived: false,
+  const categories = STARTER_CATEGORIES.map(([name, kind, color, icon], sortOrder) => ({
+    id: newId(), name, kind, budgetCents: DEMO_BUDGETS[name] ?? null, color, icon, sortOrder, archived: false,
   }));
   const byName = new Map(categories.map((c) => [c.name, c.id]));
 

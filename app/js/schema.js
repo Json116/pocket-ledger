@@ -4,6 +4,7 @@
 // SCHEMA_VERSION is always MIGRATIONS.length. To change the schema, ADD a new
 // migration at the end. Never edit or remove an existing one: phones already
 // on that version have run it. Every migration must keep existing data.
+import { starterCategories } from './starter-categories.js';
 
 export const DB_NAME = 'pocket-ledger';
 
@@ -49,6 +50,16 @@ export const MIGRATIONS = [
 
     db.createObjectStore(STORES.prices, { keyPath: 'ticker' });
     db.createObjectStore(STORES.snapshots, { keyPath: 'date' });
+  },
+
+  // 1 -> 2: add the generic starter categories, only if there are no categories yet.
+  // Data only (no store changes); never touches existing records.
+  function addStarterCategories(db, transaction) {
+    const store = transaction.objectStore(STORES.categories);
+    const request = store.count();
+    request.onsuccess = () => {
+      if (request.result === 0) for (const category of starterCategories()) store.put(category);
+    };
   },
 ];
 

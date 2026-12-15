@@ -59,9 +59,22 @@ test('schema: version equals the number of migrations', () => {
   assert.ok(SCHEMA_VERSION >= 1);
 });
 
+// A stand-in for the upgrade transaction: stores hold arrays of records; requests
+// complete as soon as onsuccess is set.
+function fakeUpgradeTx(records = {}) {
+  const request = (result) => ({ result, set onsuccess(fn) { fn(); } });
+  return {
+    records,
+    objectStore(name) {
+      records[name] ??= [];
+      return { count: () => request(records[name].length), put: (r) => { records[name].push(r); } };
+    },
+  };
+}
+
 test('schema: a fresh install creates every store', () => {
   const db = fakeDb();
-  runMigrations(db, null, 0);
+  runMigrations(db, fakeUpgradeTx(), 0);
   assert.deepEqual(Object.keys(db.stores).sort(), Object.values(STORES).sort());
   assert.deepEqual(db.stores.prices.options, { keyPath: 'ticker' });
   assert.deepEqual(db.stores.snapshots.options, { keyPath: 'date' }, 'at most one snapshot per day');
@@ -138,4 +151,19 @@ test('demo data: early in the month has no future-dated transactions', () => {
   const demo = buildDemoData(new Date(2027, 0, 2));
   assert.ok(demo.transactions.every((t) => t.date <= '2027-01-02'));
   assert.ok(demo.transactions.some((t) => t.date.startsWith('2026-11')));
+});
+
+test('schema v2: starter categories are added on a fresh install', () => {
+  const tx = fakeUpgradeTx();
+  runMigrations(fakeDb(), tx, 0, 2);
+  const categories = tx.records.categories;
+  assert.equal(categories.length, 15);
+  assert.ok(categories.every((c) => c.id && c.createdAt && c.updatedAt && c.budgetCents === null && c.archived === false));
+});
+
+test('schema v2: existing categories are kept and nothing is added', () => {
+  const existing = { id: 'made-up', name: 'Example', kind: 'expense' };
+  const tx = fakeUpgradeTx({ categories: [existing] });
+  runMigrations(fakeDb(), tx, 1, 2);
+  assert.deepEqual(tx.records.categories, [existing]);
 });

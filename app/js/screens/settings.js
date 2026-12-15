@@ -64,7 +64,7 @@ export default {
           }),
           rowButton('Delete all data', {
             tone: 'negative',
-            onClick: () => devAction(clearAllData, 'Delete all data in this browser? Settings are kept.', 'Delete all data', 'All data deleted.'),
+            onClick: () => devAction(clearAllData, 'Delete all data in this browser? Settings are kept and the starter categories come back.', 'Delete all data', 'All data deleted. Starter categories restored.'),
           }),
           rowButton('Component gallery', { onClick: () => navigate('gallery') }),
         ),

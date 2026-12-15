@@ -1,8 +1,8 @@
 # PROGRESS.md
 
 ## Current Status
-Build steps 1–3 done (project setup, storage layer, app shell). Four tabs with empty states; components ready. Next: step 4, categories and transactions.
-Last updated: 2026-12-14
+Build steps 1–4 done (project setup, storage layer, app shell, categories and transactions). Budget tab shows the month's spending, income, saved and left over, and lists transactions that can be added, edited and deleted. Next: step 5, monthly budgets.
+Last updated: 2026-12-15
 
 ## Completed
 - [x] Step 0: project memory and GitHub setup (2026-12-14): CLAUDE.md, PROGRESS.md, .gitignore, README placeholder, public repo Json116/pocket-ledger
@@ -11,6 +11,8 @@ Last updated: 2026-12-14
 - [x] Settings screen, first version (2026-12-14): gear on Overview opens Settings; Appearance > Theme Light/Dark segmented control (removed the home-page switch); "Your data is stored only on this device" line; css/settings.css (screen header, header button, section header, list group, list row, segmented control); js/settings.js; checked at 375/393/430, light and dark; 15 tests
 - [x] Step 2: Storage layer (2026-12-14): IndexedDB wrapper js/db.js (get/getAll/getAllByIndex/count/put/remove, atomic writeMany, countAll); js/schema.js with append-only MIGRATIONS (v1 creates all 11 stores from the data model); js/money.js (parseMoney, centsToDecimalString, formatMoney with − sign and +/− options, sumCents); js/dates.js; js/records.js (ids, timestamps); Settings record js/settings-store.js (currency USD, API key, last export date, schema version); navigator.storage.persist() on startup, status shown in Settings > Data with record counts; local-only Settings > Developer: Load demo data (fictional, confirm, replaces all but settings) and Delete all data; js/app.js entry with storage error banner; 37 tests; checked in WebKit (stores created, demo load/reload/delete, dev tools hidden on non-local host) at 375/393/430, light and dark
 - [x] Step 3: App shell (2026-12-14): bottom tab bar (Overview, Budget, Investments, Accounts) with active pill; hash routing without reloads (js/route.js, js/shell.js; #/settings from the gear, dev-only #/gallery); safe areas (top on screens, home indicator under tab bar); add button on Budget/Investments/Accounts (opens placeholder sheets for now); components in js/ui/components.js + css/components.css (screen header, header button, month switcher, hero card with range pills, white cards, section header, list group/rows, icon tiles + category colours, chips, empty state, segmented control, buttons, form field rows); sheets and iOS-style confirmations in js/ui/sheet.js (slide-up, dimmed background, Cancel/Save, Enter saves, Escape/scrim closes, Delete always confirmed, background inert); Settings rebuilt on the components; component gallery for checking; preview page removed; 43 tests; WebKit checks of every screen at 375/393/430 in light and dark (navigation, tab highlight, month switcher, sheet focus/validation/delete/escape, nothing hidden behind the tab bar, no overflow)
+
+- [x] Step 4: Categories and transactions (2026-12-15): starter categories (15, spec list, colours spread so grid neighbours differ) added by schema migration v2 only when there are no categories; js/starter-categories.js, js/categories.js (display order, picker order = most recently used first, archived hidden), js/transactions.js (month loading via the date index, validation, save/delete, summarize: income, spent, saved, left over, spending per category); Budget tab: month switcher, summary card ("Spent in December", stacked bar by category, Income / Saved / Left over chips), transaction list (note or category, category · date, −$ spending, +$ income, "Saved" for savings), add/edit sheet (amount keypad focused on add, category, date defaulting to today, note, inline error messages), delete with confirmation; after saving, the view moves to the transaction's month; demo data and Delete all data reuse the starter categories; 56 tests; WebKit checks: fresh install, add/edit/delete, month switching, reload, demo data, at 375/393/430 in light and dark (no overflow, no clipped text)
 
 ## In Progress
 Nothing in progress
@@ -67,8 +69,13 @@ Never deployed.
 - 2026-12-14: UI is built with small DOM helpers (h(), icon()) that only create text nodes; innerHTML is banned (test enforced) so typed names/notes can never run as code.
 - 2026-12-14: Add buttons open "Coming soon" placeholder sheets until their build steps (4, 10, 12).
 - 2026-12-14: Visual checks use Playwright WebKit installed in a temporary folder outside the project (no Chrome on the Mac); not a project dependency.
+- 2026-12-15: Starter categories are added by schema migration v2 (data only, no store changes), and only if the categories store is empty, so existing data is never touched and they are added once. Developer "Delete all data" puts them back, like a fresh install.
+- 2026-12-15: Transaction rows: spending shown as −$, income as +$ with an "Income" label, savings as plain $ with a "Saved" label (sign or word, never colour alone). Summary card figures and chips are whole dollars as in the mockup; rows show cents.
+- 2026-12-15: Category picker is a native select (iOS wheel), most recently used first (last 6 months of transactions), then the rest in display order; labels are just the category names.
+- 2026-12-15: The add sheet opens straight from the tap using category data cached on the last draw, because iOS only opens the keypad when focus happens inside the tap.
+- 2026-12-15: The "Tap a category to see its transactions" view comes with the category grid in step 5.
 
 ## Known Issues
 - Settings > Data shows whether the browser granted persistent storage. In the headless test browser it says "Not protected"; check what the iPhone home-screen app reports after the first deploy (step 7).
 - Dark mode: indigo category icons (#3B3FD8 on an 18% indigo tile) have low contrast. This follows the spec ("icons use the solid colour"); revisit if hard to see on the phone.
-- app/index.html + app/css/preview.css are a temporary foundation preview; replace with the app shell in the App shell step.
+- Visual checks: Playwright screenshots log "Refused to apply a stylesheet" CSP messages. They come from Playwright's own screenshot styling (one per screenshot), not from the app; plain page loads and interactions log none.

@@ -3,6 +3,7 @@ import { writeMany } from './db.js';
 import { STORES } from './schema.js';
 import { isLocalDev } from './dev.js';
 import { buildDemoData } from './demo-data.js';
+import { starterCategories } from './starter-categories.js';
 
 function assertLocal() {
   if (!isLocalDev()) throw new Error('Developer tools only work on the local preview.');
@@ -25,8 +26,12 @@ export async function loadDemoData() {
   return demo;
 }
 
-/** Deletes all data (except settings) in this browser. */
+/** Deletes all data (except settings) in this browser, then puts back the starter
+ * categories, as on a fresh install. */
 export async function clearAllData() {
   assertLocal();
-  await writeMany(DATA_STORES.map((store) => ({ store, clear: true })));
+  await writeMany([
+    ...DATA_STORES.map((store) => ({ store, clear: true })),
+    ...starterCategories().map((put) => ({ store: STORES.categories, put })),
+  ]);
 }
