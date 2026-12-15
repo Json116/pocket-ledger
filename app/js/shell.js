@@ -9,12 +9,13 @@ import budget from './screens/budget.js';
 import investments from './screens/investments.js';
 import accounts from './screens/accounts.js';
 import account from './screens/account.js';
+import { scheduleScreen as schedule } from './screens/mortgage.js';
 import settings from './screens/settings.js';
 import recurring from './screens/recurring.js';
 import categories from './screens/categories.js';
 import gallery from './screens/gallery.js';
 
-const screens = { overview, budget, investments, accounts, account, settings, categories, recurring, gallery };
+const screens = { overview, budget, investments, accounts, account, schedule, settings, categories, recurring, gallery };
 
 let currentName = null;
 const ctx = { navigate, refresh: () => render() };

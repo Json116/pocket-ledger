@@ -12,6 +12,8 @@ import { formatMoney, formatMoneyCompact, parseMoney, centsToDecimalString } fro
 import { toISODate, formatDateLong } from '../dates.js';
 import { niceRange } from '../budget-charts.js';
 import { routeParam } from '../route.js';
+import { loadMortgage } from '../mortgage.js';
+import { mortgageSections, setupCard } from './mortgage.js';
 import {
   ACCOUNT_TYPES, ACCOUNT_NAME_MAX, isLiability, latestBalance, staleDays, signedBalance, balanceHistory,
   apyProjection, historyPoints, validateAccount, validateBalance, parseApy, loadAccounts, loadAccountBalances,
@@ -41,7 +43,7 @@ function changeText(changeCents) {
 let currentView = null;
 
 async function draw(view, id, navigate) {
-  const [accounts, entries] = await Promise.all([loadAccounts(), loadAccountBalances(id)]);
+  const [accounts, entries, details] = await Promise.all([loadAccounts(), loadAccountBalances(id), loadMortgage(id)]);
   if (!view.isConnected) return;
   const account = accounts.find((a) => a.id === id);
   const back = headerButton({ iconName: 'chevron-left', label: 'Back to Accounts', onClick: () => navigate('accounts') });
@@ -71,6 +73,35 @@ async function draw(view, id, navigate) {
   );
 
   const history = balanceHistory(account, entries);
+  const header = screenHeader({
+    title: account.name,
+    leading: back,
+    actions: [headerButton({ iconName: 'pencil', label: 'Edit account', onClick: () => openAccountSheet(account, { accounts, onSaved: refresh, onDeleted: () => navigate('accounts') }) })],
+  });
+  const historyRows = history.map(({ entry, changeCents }) => {
+    const change = changeText(changeCents);
+    return listRow({
+      title: formatDateLong(entry.date),
+      amount: balanceText(account, entry.balanceCents),
+      amountSub: change.text,
+      amountSubTone: change.tone,
+      onClick: () => openBalanceSheet(account, entry, { onSaved: refresh }),
+    });
+  });
+
+  // A mortgage with loan details: its balance comes from the schedule; balance
+  // entries are statement balances the schedule continues from.
+  if (account.type === 'mortgage' && details) {
+    const sections = await mortgageSections({
+      account, details, entries, today, refresh, navigate,
+      openStatementSheet: () => openBalanceSheet(account, null, { onSaved: refresh, statement: true }),
+      statementRows: historyRows,
+    });
+    if (!view.isConnected) return;
+    setChildren(view, header, sections);
+    return;
+  }
+
   let chart = null;
   if (entries.length >= 2) {
     const points = historyPoints(entries);
@@ -92,32 +123,20 @@ async function draw(view, id, navigate) {
   }
 
   setChildren(view,
-    screenHeader({
-      title: account.name,
-      leading: back,
-      actions: [headerButton({ iconName: 'pencil', label: 'Edit account', onClick: () => openAccountSheet(account, { accounts, onSaved: refresh, onDeleted: () => navigate('accounts') }) })],
-    }),
+    header,
+    account.type === 'mortgage' ? setupCard(account, accounts, refresh) : null,
     summary,
     button('Update balance', { onClick: () => openBalanceSheet(account, null, { latest, onSaved: refresh }) }),
     sectionHeader('History'),
     chart,
     entries.length === 1 ? footnote('The chart appears after your second update.') : null,
-    history.length ? listGroup(history.map(({ entry, changeCents }) => {
-      const change = changeText(changeCents);
-      return listRow({
-        title: formatDateLong(entry.date),
-        amount: balanceText(account, entry.balanceCents),
-        amountSub: change.text,
-        amountSubTone: change.tone,
-        onClick: () => openBalanceSheet(account, entry, { onSaved: refresh }),
-      });
-    })) : emptyState({ title: 'No balance yet', text: 'Tap Update balance to add one.' }),
+    historyRows.length ? listGroup(historyRows) : emptyState({ title: 'No balance yet', text: 'Tap Update balance to add one.' }),
     footnote('Update balances by hand from your statements. Budget transactions don’t change them.'),
   );
 }
 
 /** Add (entry null) or edit one balance entry. */
-export function openBalanceSheet(account, entry, { latest = null, onSaved } = {}) {
+export function openBalanceSheet(account, entry, { latest = null, onSaved, statement = false } = {}) {
   const today = toISODate();
   const label = balanceLabel(account.type);
   const amount = amountInput({
@@ -128,11 +147,13 @@ export function openBalanceSheet(account, entry, { latest = null, onSaved } = {}
   const date = dateInput({ name: 'date', value: entry?.date ?? today, max: today });
   const error = formError();
   openSheet({
-    title: entry ? 'Edit balance' : 'Update balance',
+    title: entry ? 'Edit balance' : (statement ? 'Statement balance' : 'Update balance'),
     focus: entry ? null : amount,
     body: [
       listGroup(fieldRow(label, amount), fieldRow('Date', date)),
-      footnote(isLiability(account)
+      footnote(statement || account.type === 'mortgage'
+        ? 'The balance after that day’s payment, from your statement. The schedule continues from it.'
+        : isLiability(account)
         ? 'Enter what you owe as a positive number, as on your statement. One entry per day: a date that already has one is replaced.'
         : 'One entry per day: a date that already has one is replaced.'),
       error,

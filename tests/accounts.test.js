@@ -50,6 +50,15 @@ test('summaries and totals: archived accounts left out, liabilities as owed', ()
   assert.deepEqual(groupTotals(summaries), { assetsCents: 128456, liabilitiesCents: 777700 });
 });
 
+test('a mortgage with loan details takes its balance from the schedule', () => {
+  const accounts = [acct('m', 'mortgage'), acct('n', 'mortgage', { sortOrder: 1 })];
+  const details = { id: 'd', accountId: 'm', principalCents: 1200000, ratePercent: 0, termMonths: 12, firstPaymentDate: '2026-01-01', paymentCents: 100000, extraPayments: [] };
+  const summaries = accountSummaries(accounts, [bal('n', '2026-01-01', 5000)], '2026-03-15', [details]);
+  assert.deepEqual(summaries.map((s) => [s.balanceCents, s.date, s.staleDays]), [[900000, '2026-03-15', null], [5000, '2026-01-01', 73]]);
+  assert.equal(summaries[0].mortgage.summary.payoffDate, '2026-12-01');
+  assert.equal(summaries[1].mortgage, null, 'no details: a balance updated by hand');
+});
+
 test('APY projection: one year at the APY, rounded to the cent', () => {
   assert.equal(apyInterest(1200000, 4.1), 49200);
   assert.equal(apyInterest(12345, 4.35), 537); // 537.0075

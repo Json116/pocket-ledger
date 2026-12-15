@@ -6,6 +6,7 @@ import { STORES } from './schema.js';
 import { isCents, sumCents } from './money.js';
 import { isISODate, daysBetween } from './dates.js';
 import { newId } from './records.js';
+import { mortgageSummary } from './mortgage.js';
 
 // type -> label, group, icon and tile colour ('debt' = negative tile, as in the spec)
 export const ACCOUNT_TYPES = {
@@ -52,22 +53,32 @@ export function staleDays(latestDate, today) {
 }
 
 /**
- * Each account with its current balance. Returns [{ account, balanceCents, date,
- * staleDays }] in display order (balanceCents and date are null with no entries).
+ * Each account with its current balance. A mortgage with its loan details takes its
+ * balance from the schedule (never stale). Returns [{ account, balanceCents, date,
+ * staleDays, mortgage: { details, summary } or null }] in display order (balanceCents
+ * and date are null with no entries).
  */
-export function accountSummaries(accounts, balances, today) {
+export function accountSummaries(accounts, balances, today, mortgages = []) {
   const byAccount = new Map();
   for (const b of balances) {
     if (!byAccount.has(b.accountId)) byAccount.set(b.accountId, []);
     byAccount.get(b.accountId).push(b);
   }
+  const detailsByAccount = new Map(mortgages.map((m) => [m.accountId, m]));
   return sortAccounts(accounts).map((account) => {
-    const latest = latestBalance(byAccount.get(account.id) ?? []);
+    const entries = byAccount.get(account.id) ?? [];
+    const details = account.type === 'mortgage' ? detailsByAccount.get(account.id) : null;
+    if (details) {
+      const summary = mortgageSummary(details, entries, today);
+      return { account, balanceCents: summary.balanceCents, date: today, staleDays: null, mortgage: { details, summary } };
+    }
+    const latest = latestBalance(entries);
     return {
       account,
       balanceCents: latest?.balanceCents ?? null,
       date: latest?.date ?? null,
       staleDays: staleDays(latest?.date, today),
+      mortgage: null,
     };
   });
 }

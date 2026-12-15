@@ -48,6 +48,8 @@ const ACCOUNTS = [
   ['Demo Savings', 'savings', 4, [1000000, 1050000, 1100000]],
   ['Demo Car Loan', 'loan', null, [900000, 880000, 860000]],
   ['Demo Credit Card', 'credit card', null, [38000, null, null]], // not updated since 2 months ago
+  ['Demo Home', 'property', null, [42000000, null, 42500000]],
+  ['Demo Mortgage', 'mortgage', null, [null, null, null]], // balance from its loan details
 ];
 
 /** Builds the demo records (without timestamps; db.js adds those). */
@@ -101,5 +103,15 @@ export function buildDemoData(today = new Date()) {
     });
   });
 
-  return { categories, transactions, recurring, accounts, balances };
+  // Made-up loan: $300,000 at 6.5% for 30 years, first payment two years ago, one extra payment.
+  const home = accounts.find((a) => a.name === 'Demo Home');
+  const mortgageAccount = accounts.find((a) => a.name === 'Demo Mortgage');
+  const firstPaymentDate = dayInMonth(addMonths(thisMonth, -24), 1);
+  const mortgages = [{
+    id: newId(), accountId: mortgageAccount.id, principalCents: 30000000, ratePercent: 6.5, termMonths: 360,
+    firstPaymentDate, paymentCents: 189620, escrowCents: 40000, propertyAccountId: home.id,
+    extraPayments: [{ date: dayInMonth(addMonths(thisMonth, -6), 15), amountCents: 500000 }],
+  }];
+
+  return { categories, transactions, recurring, accounts, balances, mortgages };
 }

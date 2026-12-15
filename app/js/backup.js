@@ -12,6 +12,7 @@ import { CATEGORY_KINDS, CATEGORY_ICONS, NAME_MAX_LENGTH } from './categories.js
 import { CATEGORY_COLORS } from './ui/components.js';
 import { NOTE_MAX_LENGTH } from './transactions.js';
 import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX, APY_MAX } from './accounts.js';
+import { validateMortgage, validateExtraPayment } from './mortgage.js';
 import { FREQUENCIES, RECURRING_NAME_MAX } from './recurring.js';
 
 export const BACKUP_FORMAT = 'pocket-ledger-backup';
@@ -152,7 +153,11 @@ export function validateBackup(backup) {
     if (!isCents(b.balanceCents)) add(`${label} has an invalid balance.`);
   });
   mortgages.forEach((m, i) => {
-    if (!ids.accounts.has(m.accountId)) add(`Mortgage ${i + 1} belongs to an account that isn’t in the backup.`);
+    const label = `Mortgage ${i + 1}`;
+    if (!ids.accounts.has(m.accountId)) add(`${label} belongs to an account that isn’t in the backup.`);
+    if (validateMortgage({ ...m, escrowCents: m.escrowCents ?? null })) add(`${label} has invalid loan details.`);
+    if (m.propertyAccountId != null && !ids.accounts.has(m.propertyAccountId)) add(`${label} links to a home that isn’t in the backup.`);
+    if (!Array.isArray(m.extraPayments) || m.extraPayments.some((x) => validateExtraPayment(x ?? {}))) add(`${label} has an invalid extra payment.`);
   });
   trades.forEach((t, i) => {
     if (!ids.holdings.has(t.holdingId)) add(`Trade ${i + 1} belongs to a holding that isn’t in the backup.`);

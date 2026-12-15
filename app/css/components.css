@@ -874,3 +874,165 @@
   font-size: var(--text-14);
   font-weight: var(--weight-label);
 }
+
+/* ---------- Mortgage ---------- */
+.card-sub {
+  margin-top: var(--space-4);
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
+}
+
+.card .button {
+  margin-top: var(--space-14);
+}
+
+.progress-bar {
+  height: var(--bar-summary);
+  margin: var(--space-14) 0 var(--space-12);
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: var(--color-track);
+}
+
+.progress-fill {
+  display: block;
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--color-accent);
+}
+
+.split-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-6) var(--space-16);
+  margin-top: var(--space-12);
+  color: var(--color-text-muted);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
+}
+
+.split-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.split-item strong {
+  color: var(--color-text);
+  font-weight: var(--weight-name);
+}
+
+.split-swatch {
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: var(--radius-pill);
+  background: var(--solid);
+}
+
+.calc-controls {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-12);
+}
+
+.calc-controls .list-group {
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+.calc-result {
+  margin-top: var(--space-14);
+  font-size: var(--text-16);
+  font-weight: var(--weight-label);
+}
+
+.calc-result strong {
+  font-weight: var(--weight-strong);
+}
+
+/* Payment schedule: a compact table; earlier months recede */
+.amort-wrap {
+  overflow-x: auto;
+  border: var(--border-width) solid var(--card-border-color);
+  border-radius: var(--radius-group);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
+}
+
+.amort-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-12);
+  white-space: nowrap;
+}
+
+.amort-table th,
+.amort-table td {
+  padding: var(--space-8) var(--space-4);
+  text-align: right;
+  vertical-align: top;
+}
+
+.amort-table th:first-child,
+.amort-table td:first-child {
+  padding-left: var(--space-12);
+  text-align: left;
+}
+
+.amort-table th:last-child,
+.amort-table td:last-child {
+  padding-right: var(--space-12);
+}
+
+.amort-table thead th {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-name);
+  border-bottom: var(--border-width) solid var(--color-divider);
+}
+
+.amort-row th {
+  font-weight: var(--weight-name);
+}
+
+.amort-row td {
+  font-weight: var(--weight-label);
+}
+
+.amort-row + .amort-row > * {
+  border-top: var(--border-width) solid var(--color-divider);
+}
+
+.amort-row.is-past {
+  color: var(--color-text-muted);
+}
+
+.amort-year th {
+  padding-top: var(--space-14);
+  color: var(--color-text);
+  font-size: var(--text-14);
+  font-weight: var(--weight-strong);
+  text-align: left;
+}
+
+.amort-today td {
+  padding: var(--space-8) var(--space-12);
+  background: var(--color-accent-soft);
+  color: var(--color-accent);
+  font-size: var(--text-12);
+  font-weight: var(--weight-strong);
+  text-align: left;
+}
+
+.amort-note-row td {
+  padding: 0 var(--space-12) var(--space-8);
+  color: var(--color-text-muted);
+  font-size: var(--text-11);
+  font-weight: var(--weight-label);
+  text-align: left;
+  white-space: normal;
+}
+
+.amort-note-row.is-past td {
+  opacity: 1;
+}

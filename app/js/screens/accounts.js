@@ -6,22 +6,33 @@ import { formatMoney } from '../money.js';
 import { toISODate } from '../dates.js';
 import { formatDay } from '../format.js';
 import { ACCOUNT_TYPES, isLiability, accountSummaries, groupTotals, loadAccounts, loadBalances } from '../accounts.js';
+import { loadMortgages } from '../mortgage.js';
+import { formatMonthShort, monthKey } from '../dates.js';
 import { openAccountSheet, balanceText } from './account.js';
 
 let accountsCache = [];
 let navigateTo = null;
 
-function accountRow({ account, balanceCents, date, staleDays }) {
+function accountRow({ account, balanceCents, date, staleDays, mortgage }) {
   const type = ACCOUNT_TYPES[account.type];
-  const apy = account.type === 'savings' && account.apyPercent ? ` · ${account.apyPercent}% APY` : '';
+  let detail = '';
+  if (account.type === 'savings' && account.apyPercent) detail = ` · ${account.apyPercent}% APY`;
+  if (mortgage) detail = ` · ${mortgage.details.ratePercent}%`;
+  let amountSub = date ? (staleDays ? `${staleDays} days ago` : formatDay(date)) : 'No balance';
+  let tone = date && !staleDays ? 'muted' : 'warning';
+  if (mortgage) {
+    const payoff = mortgage.summary.payoffDate;
+    amountSub = !payoff ? 'Check details' : balanceCents === 0 ? 'Paid off' : `Payoff ${formatMonthShort(monthKey(payoff))}`;
+    tone = payoff ? 'muted' : 'warning';
+  }
   return listRow({
     iconName: type.icon,
     color: type.color,
     title: account.name,
-    subtitle: `${type.label}${apy}`,
+    subtitle: `${type.label}${detail}`,
     amount: balanceText(account, balanceCents),
-    amountSub: date ? (staleDays ? `${staleDays} days ago` : formatDay(date)) : 'No balance',
-    amountSubTone: date && !staleDays ? 'muted' : 'warning',
+    amountSub,
+    amountSubTone: tone,
     onClick: () => navigateTo(`account/${encodeURIComponent(account.id)}`),
   });
 }
@@ -33,10 +44,10 @@ function totalBlock(label, value) {
 }
 
 async function draw(view) {
-  const [accounts, balances] = await Promise.all([loadAccounts(), loadBalances()]);
+  const [accounts, balances, mortgages] = await Promise.all([loadAccounts(), loadBalances(), loadMortgages()]);
   if (!view.isConnected) return;
   accountsCache = accounts;
-  const summaries = accountSummaries(accounts, balances, toISODate());
+  const summaries = accountSummaries(accounts, balances, toISODate(), mortgages);
   const active = summaries.filter((s) => !s.account.archived);
   const assets = active.filter((s) => !isLiability(s.account));
   const liabilities = active.filter((s) => isLiability(s.account));
