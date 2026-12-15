@@ -1,0 +1,243 @@
+// One account (#/account/<id>): balance, savings projection, history chart and the
+// list of balance updates. Also the add/edit account and balance sheets used by the
+// Accounts tab.
+import { h, setChildren } from '../ui/dom.js';
+import {
+  screenHeader, headerButton, sectionHeader, card, listGroup, listRow, chip, chipRow, footnote,
+  emptyState, formError, fieldRow, fieldBlock, textInput, amountInput, selectInput, dateInput, segmented, button,
+} from '../ui/components.js';
+import { lineChart } from '../ui/charts.js';
+import { openSheet } from '../ui/sheet.js';
+import { formatMoney, formatMoneyCompact, parseMoney, centsToDecimalString } from '../money.js';
+import { toISODate, formatDateLong } from '../dates.js';
+import { niceRange } from '../budget-charts.js';
+import { routeParam } from '../route.js';
+import {
+  ACCOUNT_TYPES, ACCOUNT_NAME_MAX, isLiability, latestBalance, staleDays, signedBalance, balanceHistory,
+  apyProjection, historyPoints, validateAccount, validateBalance, parseApy, loadAccounts, loadAccountBalances,
+  saveAccount, saveBalance, deleteBalance, deleteAccount,
+} from '../accounts.js';
+
+const whole = { cents: false };
+
+/** "$12,000.00" for assets, "−$8,600.00" for liabilities; "—" with no balance yet. */
+export function balanceText(account, cents, options = {}) {
+  return cents == null ? '—' : formatMoney(signedBalance(account, cents), options);
+}
+
+export function balanceLabel(type) {
+  return ACCOUNT_TYPES[type]?.group === 'liability' ? 'Amount owed' : 'Balance';
+}
+
+function changeText(changeCents) {
+  if (changeCents == null) return { text: 'First entry', tone: 'muted' };
+  if (changeCents === 0) return { text: 'No change', tone: 'muted' };
+  return {
+    text: `${changeCents > 0 ? '▲' : '▼'} ${formatMoney(changeCents, { sign: 'always' })}`,
+    tone: changeCents > 0 ? 'positive' : 'negative',
+  };
+}
+
+let currentView = null;
+
+async function draw(view, id, navigate) {
+  const [accounts, entries] = await Promise.all([loadAccounts(), loadAccountBalances(id)]);
+  if (!view.isConnected) return;
+  const account = accounts.find((a) => a.id === id);
+  const back = headerButton({ iconName: 'chevron-left', label: 'Back to Accounts', onClick: () => navigate('accounts') });
+  if (!account) {
+    setChildren(view, screenHeader({ title: 'Account', leading: back }),
+      emptyState({ title: 'Account not found', text: 'It may have been deleted.' }));
+    return;
+  }
+  const today = toISODate();
+  const latest = latestBalance(entries);
+  const stale = staleDays(latest?.date, today);
+  const type = ACCOUNT_TYPES[account.type];
+  const refresh = () => draw(view, id, navigate);
+  const projection = account.type === 'savings' && latest
+    ? apyProjection(latest.balanceCents, account.apyPercent, (c) => formatMoney(c, whole)) : null;
+
+  const summary = card(
+    h('p', { class: 'card-label' }, 'Balance'),
+    h('p', { class: 'summary-value num' }, balanceText(account, latest?.balanceCents ?? null)),
+    chipRow(
+      chip(account.archived ? `${type.label} · Archived` : type.label),
+      latest ? (stale
+        ? chip(`Not updated in ${stale} days`, 'warning')
+        : chip(`Updated ${formatDateLong(latest.date)}`)) : chip('No balance yet', 'warning'),
+    ),
+    projection ? h('p', { class: 'account-projection' }, projection) : null,
+  );
+
+  const history = balanceHistory(account, entries);
+  let chart = null;
+  if (entries.length >= 2) {
+    const points = historyPoints(entries);
+    const values = points.map((p) => p.entry.balanceCents);
+    const axis = niceRange(Math.min(...values), Math.max(...values));
+    chart = card(lineChart({
+      label: `${account.name}: ${isLiability(account) ? 'amount owed' : 'balance'} over time`,
+      min: axis.minCents,
+      max: axis.maxCents,
+      topLabel: formatMoneyCompact(axis.maxCents),
+      bottomLabel: formatMoneyCompact(axis.minCents),
+      points: points.map((p) => ({
+        x: p.x,
+        value: p.entry.balanceCents,
+        label: formatDateLong(p.entry.date),
+        valueText: isLiability(account) ? `Owed ${formatMoney(p.entry.balanceCents)}` : formatMoney(p.entry.balanceCents),
+      })),
+    }));
+  }
+
+  setChildren(view,
+    screenHeader({
+      title: account.name,
+      leading: back,
+      actions: [headerButton({ iconName: 'pencil', label: 'Edit account', onClick: () => openAccountSheet(account, { accounts, onSaved: refresh, onDeleted: () => navigate('accounts') }) })],
+    }),
+    summary,
+    button('Update balance', { onClick: () => openBalanceSheet(account, null, { latest, onSaved: refresh }) }),
+    sectionHeader('History'),
+    chart,
+    entries.length === 1 ? footnote('The chart appears after your second update.') : null,
+    history.length ? listGroup(history.map(({ entry, changeCents }) => {
+      const change = changeText(changeCents);
+      return listRow({
+        title: formatDateLong(entry.date),
+        amount: balanceText(account, entry.balanceCents),
+        amountSub: change.text,
+        amountSubTone: change.tone,
+        onClick: () => openBalanceSheet(account, entry, { onSaved: refresh }),
+      });
+    })) : emptyState({ title: 'No balance yet', text: 'Tap Update balance to add one.' }),
+    footnote('Update balances by hand from your statements. Budget transactions don’t change them.'),
+  );
+}
+
+/** Add (entry null) or edit one balance entry. */
+export function openBalanceSheet(account, entry, { latest = null, onSaved } = {}) {
+  const today = toISODate();
+  const label = balanceLabel(account.type);
+  const amount = amountInput({
+    name: 'amount',
+    value: entry ? centsToDecimalString(entry.balanceCents) : null,
+    placeholder: latest ? centsToDecimalString(latest.balanceCents) : '0.00',
+  });
+  const date = dateInput({ name: 'date', value: entry?.date ?? today, max: today });
+  const error = formError();
+  openSheet({
+    title: entry ? 'Edit balance' : 'Update balance',
+    focus: entry ? null : amount,
+    body: [
+      listGroup(fieldRow(label, amount), fieldRow('Date', date)),
+      footnote(isLiability(account)
+        ? 'Enter what you owe as a positive number, as on your statement. One entry per day: a date that already has one is replaced.'
+        : 'One entry per day: a date that already has one is replaced.'),
+      error,
+    ],
+    onSave: async () => {
+      const record = { ...(entry ?? {}), accountId: account.id, balanceCents: parseMoney(amount.value, { allowNegative: true }), date: date.value };
+      const problem = validateBalance(record, today);
+      if (problem) {
+        error.textContent = problem.message;
+        error.hidden = false;
+        ({ amount, date })[problem.field]?.focus();
+        return false;
+      }
+      await saveBalance(record);
+      await onSaved?.();
+      return true;
+    },
+    deleteLabel: 'Delete entry',
+    deleteMessage: entry ? `Delete the balance from ${formatDateLong(entry.date)}?` : null,
+    onDelete: entry ? async () => {
+      await deleteBalance(entry.id);
+      await onSaved?.();
+    } : null,
+  });
+}
+
+/**
+ * Add (existing null) or edit an account. A new account starts with a balance.
+ * accounts: all accounts (for the duplicate-name check and sort order).
+ */
+export function openAccountSheet(existing, { accounts, onSaved, onDeleted } = {}) {
+  const today = toISODate();
+  const state = { archived: existing?.archived ?? false };
+  const name = textInput({ name: 'name', placeholder: 'e.g. Savings', maxlength: ACCOUNT_NAME_MAX, value: existing?.name ?? null });
+  const type = selectInput(Object.entries(ACCOUNT_TYPES).map(([value, t]) => ({ value, label: t.label })), { name: 'type', value: existing?.type ?? 'savings' });
+  const apy = amountInput({ name: 'apy', placeholder: 'Optional', value: existing?.apyPercent != null ? String(existing.apyPercent) : null });
+  const apyRow = fieldRow('APY %', apy);
+  const amount = amountInput({ name: 'amount' });
+  const amountRow = fieldRow(balanceLabel(type.value), amount);
+  const date = dateInput({ name: 'date', value: today, max: today });
+  const error = formError();
+
+  const sync = () => {
+    apyRow.hidden = type.value !== 'savings';
+    amountRow.querySelector('label').textContent = balanceLabel(type.value);
+  };
+  type.addEventListener('change', sync);
+  sync();
+
+  const body = [listGroup(fieldRow('Name', name), fieldRow('Type', type), apyRow)];
+  if (!existing) {
+    body.push(listGroup(amountRow, fieldRow('As of', date)));
+    body.push(footnote('For a loan or card, enter what you owe as a positive number.'));
+  } else {
+    body.push(listGroup(fieldBlock('Status', segmented({
+      label: 'Status',
+      options: [{ value: 'active', label: 'Active' }, { value: 'archived', label: 'Archived' }],
+      selected: state.archived ? 'archived' : 'active',
+      onChange: (value) => { state.archived = value === 'archived'; },
+    }))));
+    body.push(footnote('Archived accounts are kept with their history but left out of totals.'));
+  }
+  body.push(error);
+
+  openSheet({
+    title: existing ? 'Edit account' : 'Add account',
+    focus: existing ? null : name,
+    body,
+    onSave: async () => {
+      const apyPercent = type.value === 'savings' ? parseApy(apy.value) : null;
+      const fail = (problem, fields) => {
+        error.textContent = problem.message;
+        error.hidden = false;
+        fields[problem.field]?.focus();
+        return false;
+      };
+      const others = accounts.filter((a) => a.id !== existing?.id);
+      const problem = validateAccount({ name: name.value, type: type.value, apyPercent }, others);
+      if (problem) return fail(problem, { name, type, apy });
+      const record = {
+        ...(existing ?? { sortOrder: Math.max(-1, ...accounts.map((a) => a.sortOrder ?? 0)) + 1 }),
+        name: name.value, type: type.value, apyPercent, archived: state.archived,
+      };
+      let first = null;
+      if (!existing) {
+        first = { balanceCents: parseMoney(amount.value, { allowNegative: true }), date: date.value };
+        const balanceProblem = validateBalance(first, today);
+        if (balanceProblem) return fail(balanceProblem, { amount, date });
+      }
+      const saved = await saveAccount(record, first);
+      await onSaved?.(saved);
+      return true;
+    },
+    deleteLabel: 'Delete account',
+    deleteMessage: existing ? `Delete “${existing.name}” and its balance history? This can’t be undone.` : null,
+    onDelete: existing ? async () => {
+      await deleteAccount(existing.id);
+      await onDeleted?.();
+    } : null,
+  });
+}
+
+export default {
+  async render(view, { navigate }) {
+    currentView = view;
+    await draw(view, routeParam(window.location.hash), navigate);
+  },
+};

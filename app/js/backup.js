@@ -11,6 +11,7 @@ import { isCents, centsToDecimalString } from './money.js';
 import { CATEGORY_KINDS, CATEGORY_ICONS, NAME_MAX_LENGTH } from './categories.js';
 import { CATEGORY_COLORS } from './ui/components.js';
 import { NOTE_MAX_LENGTH } from './transactions.js';
+import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX, APY_MAX } from './accounts.js';
 import { FREQUENCIES, RECURRING_NAME_MAX } from './recurring.js';
 
 export const BACKUP_FORMAT = 'pocket-ledger-backup';
@@ -100,7 +101,7 @@ export function validateBackup(backup) {
   }
   if (errors.length) return finish();
 
-  const { categories = [], transactions = [], recurring = [], balances = [], mortgages = [], trades = [] } = backup.data;
+  const { categories = [], transactions = [], recurring = [], accounts = [], balances = [], mortgages = [], trades = [] } = backup.data;
   const names = new Set();
   categories.forEach((c, i) => {
     const label = `Category ${i + 1}`;
@@ -131,6 +132,18 @@ export function validateBackup(backup) {
     if (!FREQUENCIES.includes(r.frequency)) add(`${label} (${r.name}) has an unknown frequency.`);
     if (!isISODate(r.nextDueDate) || !isISODate(r.startDate ?? r.nextDueDate)) add(`${label} (${r.name}) has an invalid date.`);
     if (typeof r.active !== 'boolean') add(`${label} (${r.name}) has no active flag.`);
+  });
+  const accountNames = new Set();
+  accounts.forEach((a, i) => {
+    const label = `Account ${i + 1}`;
+    if (typeof a.name !== 'string' || !a.name.trim() || a.name.length > ACCOUNT_NAME_MAX) return add(`${label} has no valid name.`);
+    const lower = a.name.trim().toLowerCase();
+    if (accountNames.has(lower)) add(`${label}: the name “${a.name}” is used twice.`);
+    accountNames.add(lower);
+    if (!ACCOUNT_TYPES[a.type]) add(`${label} (${a.name}) has an unknown type.`);
+    if (a.apyPercent != null && !(Number.isFinite(a.apyPercent) && a.apyPercent > 0 && a.apyPercent <= APY_MAX)) add(`${label} (${a.name}) has an invalid APY.`);
+    if (!Number.isFinite(a.sortOrder)) add(`${label} (${a.name}) has no sort order.`);
+    if (typeof a.archived !== 'boolean') add(`${label} (${a.name}) has no archived flag.`);
   });
   balances.forEach((b, i) => {
     const label = `Balance entry ${i + 1}`;

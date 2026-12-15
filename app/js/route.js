@@ -10,6 +10,7 @@ export const SCREENS = {
   settings: { tab: 'overview' },            // opened from the gear on Overview
   categories: { tab: 'budget' },            // Manage categories, from the Budget tab
   recurring: { tab: 'budget' },             // Recurring items, from the Budget tab
+  account: { tab: 'accounts' },             // one account: #/account/<id>
   gallery: { tab: 'overview', dev: true },  // component gallery, local preview only
 };
 
@@ -23,4 +24,10 @@ export function parseRoute(hash, { allowDev = false } = {}) {
 
 export function tabFor(name) {
   return SCREENS[name]?.tab ?? 'overview';
+}
+
+/** The part after the screen name (#/account/abc -> "abc"), or null. */
+export function routeParam(hash) {
+  const part = String(hash ?? '').replace(/^#\/?/, '').split('?')[0].split('/')[1];
+  return part ? decodeURIComponent(part) : null;
 }

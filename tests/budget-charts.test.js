@@ -1,7 +1,7 @@
 // Budget charts (build step 9): monthly totals and the money axis. Made-up values.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { monthsEnding, monthlyTotals, niceScale } from '../app/js/budget-charts.js';
+import { monthsEnding, monthlyTotals, niceScale, niceRange } from '../app/js/budget-charts.js';
 import { formatMoneyCompact } from '../app/js/money.js';
 
 test('monthsEnding: 12 months, oldest first, across a year end', () => {
@@ -49,4 +49,16 @@ test('formatMoneyCompact for axis labels', () => {
   assert.equal(formatMoneyCompact(150000), '$1.5K');
   assert.equal(formatMoneyCompact(400000), '$4K');
   assert.equal(formatMoneyCompact(150000000), '$1.5M');
+});
+
+test('niceRange: round bounds fitted to the values, not below zero for positive data', () => {
+  assert.deepEqual(niceRange(860000, 900000), { minCents: 860000, maxCents: 900000 });
+  assert.deepEqual(niceRange(1000000, 1100000), { minCents: 1000000, maxCents: 1100000 });
+  assert.deepEqual(niceRange(1012345, 1098765), { minCents: 1000000, maxCents: 1100000 });
+  assert.deepEqual(niceRange(5000, 5000), { minCents: 0, maxCents: 20000 }, 'one value: padded, floored at zero');
+  assert.deepEqual(niceRange(-5000, 20000), { minCents: -10000, maxCents: 20000 }, 'overdrawn: goes below zero');
+  for (const [a, b] of [[1, 2], [0, 99999999], [123456, 123999], [38000, 38001]]) {
+    const r = niceRange(a, b);
+    assert.ok(r.minCents <= a && r.maxCents >= b && r.maxCents > r.minCents, `${a}-${b}: ${JSON.stringify(r)}`);
+  }
 });

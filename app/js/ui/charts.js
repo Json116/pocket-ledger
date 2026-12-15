@@ -72,3 +72,55 @@ export function pairedBars({ label, series, points, ticks, tickLabel, valueLabel
         h('th', { scope: 'row' }, p.longLabel),
         series.map((s) => h('td', {}, valueLabel(p.values[s.key]))))))));
 }
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+
+function svg(tag, attrs = {}) {
+  const el = document.createElementNS(SVG_NS, tag);
+  for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, String(v));
+  return el;
+}
+
+/**
+ * Line chart with an area fill (balance history), on an axis from `min` to `max`
+ * (the bottom and top gridlines, labelled). points: [{ x: 0-1 (position in time),
+ * value, label (date text), valueText }], oldest first, at least two. The SVG
+ * stretches to the card's width; the line keeps its thickness. Tap or drag across
+ * it to read a point; the latest point is shown first.
+ */
+export function lineChart({ points, label, min = 0, max, topLabel, bottomLabel }) {
+  const range = max - min || 1;
+  const xy = points.map((p) => [p.x * 100, 100 - ((Math.min(Math.max(p.value, min), max) - min) * 100) / range]);
+  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+
+  const plot = svg('svg', { class: 'line-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  plot.append(
+    svg('path', { class: 'line-area', d: `${line} L100,100 L0,100 Z` }),
+    svg('path', { class: 'line-path', d: line, 'vector-effect': 'non-scaling-stroke' }),
+  );
+  const marker = h('span', { class: 'line-marker', 'aria-hidden': 'true' });
+  const readout = h('p', { class: 'chart-readout num', 'aria-live': 'polite' });
+  const select = (i) => {
+    marker.style.left = `${xy[i][0]}%`;
+    marker.style.top = `${xy[i][1]}%`;
+    readout.textContent = `${points[i].label} · ${points[i].valueText}`;
+  };
+  const area = h('div', { class: 'line-plot' },
+    h('span', { class: 'line-gridline line-gridline-top' }, h('span', { class: 'line-tick num' }, topLabel)),
+    h('span', { class: 'line-gridline line-gridline-bottom' }, h('span', { class: 'line-tick num' }, bottomLabel)),
+    plot, marker);
+  const pick = (event) => {
+    const box = area.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width;
+    let best = 0;
+    points.forEach((p, i) => { if (Math.abs(p.x - x) < Math.abs(points[best].x - x)) best = i; });
+    select(best);
+  };
+  area.addEventListener('pointerdown', (event) => {
+    pick(event);
+    area.setPointerCapture?.(event.pointerId);
+  });
+  area.addEventListener('pointermove', (event) => { if (event.buttons || event.pointerType === 'touch') pick(event); });
+  select(points.length - 1);
+  return h('figure', { class: 'chart line-chart', role: 'img', 'aria-label': label }, readout, area);
+}

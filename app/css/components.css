@@ -43,11 +43,24 @@
   min-width: 0;
 }
 
+.screen-header-start {
+  flex: 1;
+}
+
+.header-actions,
+.screen-header-start > .header-button {
+  flex: none;
+}
+
+/* One line: a long name (e.g. an account's) ends in "…" and never pushes the buttons off */
 .screen-title {
+  overflow: hidden;
   font-size: var(--text-28);
   font-weight: var(--weight-strong);
   letter-spacing: var(--tracking-title);
   line-height: 1.15;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .header-button,
@@ -839,4 +852,25 @@
   height: var(--icon-inline);
   margin-left: var(--space-6);
   vertical-align: middle;
+}
+
+/* ---------- Accounts ---------- */
+.account-totals {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-16);
+}
+
+.account-total-value {
+  margin-top: var(--space-4);
+  font-size: var(--text-20);
+  font-weight: var(--weight-strong);
+  letter-spacing: var(--tracking-number);
+}
+
+.account-projection {
+  margin-top: var(--space-12);
+  color: var(--color-text-secondary);
+  font-size: var(--text-14);
+  font-weight: var(--weight-label);
 }

@@ -47,6 +47,7 @@ const ACCOUNTS = [
   ['Demo Checking', 'checking', null, [250000, 310000, 280000]],
   ['Demo Savings', 'savings', 4, [1000000, 1050000, 1100000]],
   ['Demo Car Loan', 'loan', null, [900000, 880000, 860000]],
+  ['Demo Credit Card', 'credit card', null, [38000, null, null]], // not updated since 2 months ago
 ];
 
 /** Builds the demo records (without timestamps; db.js adds those). */
@@ -93,6 +94,7 @@ export function buildDemoData(today = new Date()) {
     const account = { id: newId(), name, type, apyPercent, sortOrder, archived: false };
     accounts.push(account);
     history.forEach((balanceCents, i) => {
+      if (balanceCents == null) return;
       const month = addMonths(thisMonth, i - 2);
       const date = i === 2 ? todayISO : dayInMonth(month, 28);
       balances.push({ id: newId(), accountId: account.id, date, balanceCents });

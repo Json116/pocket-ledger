@@ -8,12 +8,13 @@ import overview from './screens/overview.js';
 import budget from './screens/budget.js';
 import investments from './screens/investments.js';
 import accounts from './screens/accounts.js';
+import account from './screens/account.js';
 import settings from './screens/settings.js';
 import recurring from './screens/recurring.js';
 import categories from './screens/categories.js';
 import gallery from './screens/gallery.js';
 
-const screens = { overview, budget, investments, accounts, settings, categories, recurring, gallery };
+const screens = { overview, budget, investments, accounts, account, settings, categories, recurring, gallery };
 
 let currentName = null;
 const ctx = { navigate, refresh: () => render() };
@@ -23,7 +24,7 @@ export function refreshScreen() {
   return render();
 }
 
-/** Go to a screen by name. */
+/** Go to a screen by name ("account/<id>" for one with a parameter). */
 export function navigate(name) {
   const hash = `#/${name}`;
   if (window.location.hash === hash) render();
