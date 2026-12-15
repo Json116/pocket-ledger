@@ -53,3 +53,16 @@ export function formatMonthName(key) {
   const [y, m] = key.split('-').map(Number);
   return new Intl.DateTimeFormat('en-US', { month: 'long' }).format(new Date(y, m - 1, 1));
 }
+
+/** Whole days from one "YYYY-MM-DD" to another (positive when `to` is later). */
+export function daysBetween(from, to) {
+  const a = fromISODate(from);
+  const b = fromISODate(to);
+  // Round, because a daylight-saving change makes a day 23 or 25 hours long.
+  return Math.round((b - a) / 86400000);
+}
+
+/** "2026-12-03" -> "Dec 3, 2026". */
+export function formatDateLong(isoDate) {
+  return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(fromISODate(isoDate));
+}

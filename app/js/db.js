@@ -95,6 +95,8 @@ export async function remove(storeName, key) {
 /**
  * Applies several changes in ONE transaction: either all succeed or none do.
  * Each op is { store, put: record } | { store, delete: key } | { store, clear: true }.
+ * Add restore: true to a put to save the record exactly as given (restoring a backup
+ * keeps its ids and timestamps).
  * Returns the saved records of the put ops, in order.
  */
 export async function writeMany(ops) {
@@ -110,7 +112,10 @@ export async function writeMany(ops) {
       else if ('delete' in op) store.delete(op.delete);
       else if (op.put) {
         // Stores keyed by something other than id (prices, snapshots) keep their own key.
-        const record = store.keyPath === 'id' ? stamp(op.put) : { ...op.put, updatedAt: new Date().toISOString() };
+        let record;
+        if (op.restore) record = op.put;
+        else if (store.keyPath === 'id') record = stamp(op.put);
+        else record = { ...op.put, updatedAt: new Date().toISOString() };
         store.put(record);
         saved.push(record);
       } else throw new Error(`Unknown operation on ${op.store}`);

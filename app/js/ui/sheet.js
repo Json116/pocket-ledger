@@ -35,9 +35,10 @@ function closeLayer(layer, returnFocus) {
  *   onDelete  if given, a Delete row is shown at the bottom (always confirmed first)
  *   focus     element to focus immediately (opens the keypad while the tap is still active)
  *   cancelLabel  null for a view-only sheet with just a Done-style button (saveLabel)
+ *   onClose   called once when the sheet closes (saved, cancelled or deleted)
  * Returns { close }.
  */
-export function openSheet({ title, body, saveLabel = 'Save', onSave, canSave = true, cancelLabel = 'Cancel', deleteLabel = 'Delete', deleteMessage, onDelete, focus }) {
+export function openSheet({ title, body, saveLabel = 'Save', onSave, canSave = true, cancelLabel = 'Cancel', deleteLabel = 'Delete', deleteMessage, onDelete, onClose, focus }) {
   const returnFocus = document.activeElement;
   const titleId = `sheet-title-${Date.now()}`;
   const save = h('button', { class: 'sheet-save', type: 'submit', disabled: !canSave || !onSave }, saveLabel);
@@ -68,8 +69,13 @@ export function openSheet({ title, body, saveLabel = 'Save', onSave, canSave = t
   const layer = openLayer(form, () => close());
   (focus ?? form.querySelector('.sheet-cancel') ?? save).focus({ preventScroll: true });
 
+  let closed = false;
   function close() {
     closeLayer(layer, returnFocus);
+    if (!closed) {
+      closed = true;
+      onClose?.();
+    }
   }
 
   async function confirmDelete() {

@@ -20,6 +20,7 @@ export const STORES = {
   trades: 'trades',
   prices: 'prices',
   snapshots: 'snapshots',
+  importUndo: 'importUndo', // copy of the data from just before the last import
 };
 
 export const MIGRATIONS = [
@@ -60,6 +61,11 @@ export const MIGRATIONS = [
     request.onsuccess = () => {
       if (request.result === 0) for (const category of starterCategories()) store.put(category);
     };
+  },
+
+  // 2 -> 3: a store for the automatic copy taken before an import ("Undo last import").
+  function addImportUndoStore(db) {
+    db.createObjectStore(STORES.importUndo, { keyPath: 'id' });
   },
 ];
 

@@ -784,3 +784,47 @@
 .sheet .chip:not(.chip-positive, .chip-warning, .chip-negative) {
   background: var(--color-surface);
 }
+
+/* ---------- Banner (backup reminder on Overview) ---------- */
+.banner {
+  display: flex;
+  align-items: center;
+  gap: var(--space-12);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-12) var(--space-16);
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--color-warning-soft);
+  color: var(--color-warning-chip-text);
+  font-size: var(--text-14);
+  font-weight: var(--weight-name);
+  text-align: left;
+  touch-action: manipulation;
+  transition: transform var(--press-duration) ease-out;
+}
+
+.banner:active {
+  transform: scale(var(--press-scale));
+}
+
+.banner-text {
+  flex: 1;
+}
+
+/* ---------- Import sheet ---------- */
+.import-summary {
+  margin: 0 var(--space-4);
+  font-size: var(--text-16);
+  font-weight: var(--weight-name);
+}
+
+.import-error,
+.import-count {
+  min-height: var(--touch-min);
+  font-size: var(--text-14);
+}
+
+.import-error {
+  color: var(--color-negative);
+}
