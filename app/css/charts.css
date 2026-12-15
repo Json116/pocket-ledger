@@ -255,3 +255,42 @@
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
+
+/* Dashed comparison line (money invested) and legend line samples */
+.line-path-compare {
+  stroke-dasharray: var(--chart-dash);
+}
+
+.line-legend {
+  margin-top: calc(var(--space-8) * -1);
+}
+
+.line-key {
+  width: var(--line-key-width);
+  border-top: var(--chart-line) solid currentColor;
+}
+
+.line-key-dashed {
+  border-top-style: dashed;
+}
+
+/* ---------- Line chart on the indigo hero card ---------- */
+.line-chart-hero .chart-readout { color: var(--color-on-accent); }
+.line-chart-hero .line-path { stroke: var(--color-on-accent); }
+.line-chart-hero .line-path-compare { stroke: var(--color-on-hero-muted); }
+.line-chart-hero .line-area { fill: var(--hero-area-14); opacity: 1; }
+.line-chart-hero .line-gridline { border-top-color: var(--hero-grid); }
+.line-chart-hero .line-tick,
+.line-chart-hero .chart-legend { color: var(--color-on-hero-muted); }
+.line-chart-hero .line-marker {
+  background: var(--color-on-accent);
+  box-shadow: 0 0 0 var(--focus-width) var(--color-hero);
+}
+.line-chart-hero .line-plot { margin-top: var(--space-16); }
+
+/* Too few days for a chart yet */
+.hero-chart-note {
+  color: var(--color-on-hero-muted);
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+}

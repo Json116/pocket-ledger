@@ -5,6 +5,7 @@ import { toISODate, monthKey, addMonths, dayInMonth, addDays } from './dates.js'
 import { recurringTransactionId } from './recurring.js';
 import { newId } from './records.js';
 import { STARTER_CATEGORIES, cardPaymentCategory } from './starter-categories.js';
+import { position, sharesValue } from './investments.js';
 
 // Demo budgets (cents) for some starter categories; the rest have none.
 const DEMO_BUDGETS = {
@@ -144,5 +145,26 @@ export function buildDemoData(today = new Date()) {
     }
   });
 
-  return { categories, transactions, recurring, accounts, balances, mortgages, holdings, trades };
+  // Made-up daily snapshots from the first demo trade until yesterday (today's is
+  // written by the app): invested from the demo trades, value in a fixed wave that
+  // settles onto the demo holdings' value, and a made-up net worth around it. Not real
+  // history of any kind.
+  const snapshots = [];
+  const firstDay = trades.map((t) => t.date).sort()[0];
+  const days = firstDay ? Math.max(0, Math.round((new Date(`${todayISO}T00:00`) - new Date(`${firstDay}T00:00`)) / 86400000)) : 0;
+  for (let i = 0; i < days; i += 1) {
+    const date = addDays(firstDay, i);
+    const pos = holdings.map((h) => position(trades.filter((t) => t.holdingId === h.id && t.date <= date)));
+    const investedCents = pos.reduce((sum, p) => sum + p.costBasisCents, 0);
+    const lastPrices = pos.map((p) => p.lastTrade?.priceCents ?? 0);
+    const tradeValue = pos.reduce((sum, p, k) => sum + sharesValue(p.sharesMicro, lastPrices[k]), 0);
+    const left = 1 - i / Math.max(days, 1); // 1 at the start, nearly 0 by yesterday
+    const wave = 1 - 0.1 * left + 0.04 * Math.sin(i / 5) * left;
+    const portfolioCents = Math.round(Math.max(tradeValue, investedCents) * wave);
+    const assetsCents = 48000000 + portfolioCents + i * 1500;
+    const liabilitiesCents = 29500000 - i * 2500;
+    snapshots.push({ date, netWorthCents: assetsCents - liabilitiesCents, assetsCents, liabilitiesCents, portfolioCents, investedCents });
+  }
+
+  return { categories, transactions, recurring, accounts, balances, mortgages, holdings, trades, snapshots };
 }

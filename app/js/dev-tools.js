@@ -26,6 +26,7 @@ export async function loadDemoData() {
     ...demo.mortgages.map((put) => ({ store: STORES.mortgages, put })),
     ...demo.holdings.map((put) => ({ store: STORES.holdings, put })),
     ...demo.trades.map((put) => ({ store: STORES.trades, put })),
+    ...demo.snapshots.map((put) => ({ store: STORES.snapshots, put })),
   ]);
   return demo;
 }

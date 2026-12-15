@@ -164,10 +164,11 @@
   --chart-area-opacity: 0.12;   /* area under a line */
   --chart-line-height: 120px;   /* balance history plot */
   --chart-dot: 10px;            /* selected point marker */
-  --chart-line: 2.5px;
+  --chart-dash: 5 5;            /* dashed comparison line (money invested) */
+  --line-key-width: 18px;       /* line sample in a chart legend */
   --hero-on-fill-18: rgba(255, 255, 255, 0.18);  /* hero change chip */
   --hero-area-14: rgba(255, 255, 255, 0.14);     /* hero chart area */
-  --chart-area-opacity: 0.12;                    /* accent area on white cards */
+  --hero-grid: rgba(255, 255, 255, 0.22);        /* hero chart gridlines */
   --dark-tile-opacity: 18%;
   --scrim: rgba(14, 16, 23, 0.4);                /* behind sheets */
 

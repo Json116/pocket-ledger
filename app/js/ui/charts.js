@@ -87,17 +87,24 @@ function svg(tag, attrs = {}) {
  * value, label (date text), valueText }], oldest first, at least two. The SVG
  * stretches to the card's width; the line keeps its thickness. Tap or drag across
  * it to read a point; the latest point is shown first.
+ *   compare  also draw each point's `compare` value as a dashed line (valueText
+ *            should then name both values)
+ *   variant  'hero': colours for the indigo hero card
+ *   legend   [{ name, dashed }] line samples under the chart
  */
-export function lineChart({ points, label, min = 0, max, topLabel, bottomLabel }) {
+export function lineChart({ points, label, min = 0, max, topLabel, bottomLabel, compare = false, variant = null, legend = null }) {
   const range = max - min || 1;
-  const xy = points.map((p) => [p.x * 100, 100 - ((Math.min(Math.max(p.value, min), max) - min) * 100) / range]);
-  const line = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+  const yOf = (v) => 100 - ((Math.min(Math.max(v, min), max) - min) * 100) / range;
+  const xy = points.map((p) => [p.x * 100, yOf(p.value)]);
+  const pathOf = (pairs) => pairs.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
+  const line = pathOf(xy);
 
   const plot = svg('svg', { class: 'line-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true' });
-  plot.append(
-    svg('path', { class: 'line-area', d: `${line} L100,100 L0,100 Z` }),
-    svg('path', { class: 'line-path', d: line, 'vector-effect': 'non-scaling-stroke' }),
-  );
+  plot.append(svg('path', { class: 'line-area', d: `${line} L100,100 L0,100 Z` }));
+  // A second series (e.g. money invested) as a dashed line: told apart by its dash and
+  // the legend, never by colour alone.
+  if (compare) plot.append(svg('path', { class: 'line-path line-path-compare', d: pathOf(points.map((p) => [p.x * 100, yOf(p.compare)])), 'vector-effect': 'non-scaling-stroke' }));
+  plot.append(svg('path', { class: 'line-path', d: line, 'vector-effect': 'non-scaling-stroke' }));
   const marker = h('span', { class: 'line-marker', 'aria-hidden': 'true' });
   const readout = h('p', { class: 'chart-readout num', 'aria-live': 'polite' });
   const select = (i) => {
@@ -122,5 +129,7 @@ export function lineChart({ points, label, min = 0, max, topLabel, bottomLabel }
   });
   area.addEventListener('pointermove', (event) => { if (event.buttons || event.pointerType === 'touch') pick(event); });
   select(points.length - 1);
-  return h('figure', { class: 'chart line-chart', role: 'img', 'aria-label': label }, readout, area);
+  const key = legend ? h('div', { class: 'chart-legend line-legend', 'aria-hidden': 'true' },
+    legend.map(({ name, dashed }) => h('span', { class: 'chart-legend-item' }, h('span', { class: ['line-key', dashed && 'line-key-dashed'] }), name))) : null;
+  return h('figure', { class: ['chart', 'line-chart', variant && `line-chart-${variant}`], role: 'img', 'aria-label': label }, readout, area, key);
 }

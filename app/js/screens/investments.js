@@ -1,10 +1,16 @@
 // Investments tab: portfolio value with today's change, invested and gain, then the
 // holdings. Tap a holding for its trades (screens/holding.js). Live prices update when
 // the app opens (if older than 15 minutes), with Refresh, or by pulling down; if they
-// can't, the last prices stay with their time and a short message.
+// can't, the last prices stay with their time and a short message. The hero chart shows
+// value (solid) and money invested (dashed) from the daily snapshots.
 import { h, setChildren } from '../ui/dom.js';
 import { screenHeader, headerButton, heroCard, card, sectionHeader, listGroup, listRow, emptyState, footnote } from '../ui/components.js';
-import { formatMoney } from '../money.js';
+import { formatMoney, formatMoneyCompact } from '../money.js';
+import { lineChart } from '../ui/charts.js';
+import { niceRange } from '../budget-charts.js';
+import { toISODate } from '../dates.js';
+import { formatDay } from '../format.js';
+import { RANGES, rangePoints, loadSnapshots, saveTodaySnapshot } from '../snapshots.js';
 import { formatShares, portfolio, loadHoldings, loadTrades, loadPrices } from '../investments.js';
 import { liveTickers, pricesAsOf, todaysChange, isUnknown, refreshPrices, currentRefresh, priceStatus } from '../prices.js';
 import { loadAccounts } from '../accounts.js';
@@ -14,6 +20,52 @@ import { openHoldingSheet } from './holding.js';
 
 let cache = { holdings: [], accounts: [] };
 let navigateTo = null;
+let range = '1M';
+
+const whole = { cents: false };
+
+/** The growth chart for the hero ({ chart, hasChart }), or a short note while there are too few days. */
+function growthChart(snapshots, p, today) {
+  // Today's point is always the figures on screen now.
+  const current = { date: today, portfolioCents: p.valueCents, investedCents: p.costBasisCents };
+  const all = [...snapshots.filter((s) => s.date < today), current];
+  const points = rangePoints(all, range, today);
+  if (points.length < 2) {
+    return {
+      hasChart: all.length >= 2, // other ranges may have enough days
+      chart: h('p', { class: 'hero-chart-note' }, all.length < 2
+        ? 'Your growth chart starts today and adds a point each day you open the app.'
+        : 'Not enough days in this range yet.'),
+    };
+  }
+  const values = points.flatMap((s) => [s.portfolioCents, s.investedCents]);
+  const axis = niceRange(Math.min(...values), Math.max(...values));
+  const first = points[0];
+  const last = points.at(-1);
+  return { hasChart: true, chart: [
+    lineChart({
+      variant: 'hero',
+      label: `Portfolio value and money invested, ${formatDay(first.date)} to ${formatDay(last.date)}: value ${formatMoney(first.portfolioCents, whole)} to ${formatMoney(last.portfolioCents, whole)}, invested ${formatMoney(first.investedCents, whole)} to ${formatMoney(last.investedCents, whole)}.`,
+      min: axis.minCents,
+      max: axis.maxCents,
+      topLabel: formatMoneyCompact(axis.maxCents),
+      bottomLabel: formatMoneyCompact(axis.minCents),
+      compare: true,
+      legend: [{ name: 'Value' }, { name: 'Invested', dashed: true }],
+      points: points.map((s) => ({
+        x: s.x,
+        value: s.portfolioCents,
+        compare: s.investedCents,
+        label: formatDay(s.date),
+        valueText: `${formatMoney(s.portfolioCents, whole)} value · ${formatMoney(s.investedCents, whole)} invested`,
+      })),
+    }),
+    // The same figures as a table, for screen readers.
+    h('table', { class: 'visually-hidden' },
+      h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, 'Date'), h('th', { scope: 'col' }, 'Value'), h('th', { scope: 'col' }, 'Invested'))),
+      h('tbody', {}, points.map((s) => h('tr', {}, h('th', { scope: 'row' }, formatDay(s.date)), h('td', {}, formatMoney(s.portfolioCents)), h('td', {}, formatMoney(s.investedCents)))))),
+  ] };
+}
 
 function holdingRow(row, priceCache) {
   const { holding, position, price, valueCents } = row;
@@ -57,7 +109,7 @@ function statusText(tickers, priceCache, updating) {
 }
 
 async function draw(view) {
-  const [holdings, trades, prices, accounts] = await Promise.all([loadHoldings(), loadTrades(), loadPrices(), loadAccounts()]);
+  const [holdings, trades, prices, accounts, snapshots] = await Promise.all([loadHoldings(), loadTrades(), loadPrices(), loadAccounts(), loadSnapshots()]);
   if (!view.isConnected) return;
   cache = { holdings, accounts };
   const priceCache = new Map(prices.map((x) => [x.ticker, x]));
@@ -70,10 +122,11 @@ async function draw(view) {
   const today = todaysChange(p.holdings);
   const todayText = today ? gainText(today.changeCents, today.percent) : null;
   const status = statusText(tickers, priceCache, updating);
+  const growth = holdings.length ? growthChart(snapshots, p, toISODate()) : null;
 
   const refresh = () => {
     if (currentRefresh()) return;
-    refreshPrices({ force: true });
+    refreshPrices({ force: true }).then(() => saveTodaySnapshot());
     draw(view); // shows "Updating prices…", then the result
   };
 
@@ -87,6 +140,8 @@ async function draw(view) {
       label: 'Portfolio value',
       value: formatMoney(p.valueCents),
       chip: todayText ? `${todayText.text} today` : null,
+      chart: growth?.chart ?? null,
+      ranges: growth?.hasChart ? { options: RANGES, selected: range, onSelect: (r) => { range = r; draw(view); } } : null,
     }),
     status ? footnote(status, { class: 'footnote price-status', 'aria-live': 'polite' }) : null,
     holdings.length ? card(h('div', { class: 'account-totals' },

@@ -66,6 +66,7 @@ const FILES = [
   'js/screens/settings.js',
   'js/settings-store.js',
   'js/shell.js',
+  'js/snapshots.js',
   'js/starter-categories.js',
   'js/theme-init.js',
   'js/theme.js',

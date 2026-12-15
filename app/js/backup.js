@@ -183,6 +183,10 @@ export function validateBackup(backup) {
   for (const [holdingId, list] of tradesByHolding) {
     if (position(list).problem) add(`The trades of holding ${holdings.find((x) => x.id === holdingId)?.ticker ?? holdingId} sell more shares than were bought.`);
   }
+  const SNAPSHOT_FIELDS = ['netWorthCents', 'assetsCents', 'liabilitiesCents', 'portfolioCents', 'investedCents'];
+  (backup.data.snapshots ?? []).forEach((snap, i) => {
+    if (SNAPSHOT_FIELDS.some((f) => snap[f] != null && !Number.isSafeInteger(snap[f]))) add(`Snapshot ${i + 1} (${snap.date}) has an amount that isn’t whole cents.`);
+  });
   return finish();
 
   function finish() {
