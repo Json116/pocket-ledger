@@ -96,7 +96,7 @@ test('app shell: four tabs in order, add button, screen container', () => {
   assert.deepEqual(tabs, ['overview', 'budget', 'investments', 'accounts']);
   assert.match(html, /id="add-button"/);
   assert.match(html, /<main class="screen" id="screen">/);
-  for (const css of ['theme', 'base', 'components', 'shell']) assert.match(html, new RegExp(`href="css/${css}\\.css"`));
+  for (const css of ['theme', 'base', 'components', 'shell', 'charts']) assert.match(html, new RegExp(`href="css/${css}\\.css"`));
 });
 
 test('no innerHTML: user text is always added as text nodes', () => {

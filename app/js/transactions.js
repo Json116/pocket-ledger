@@ -74,6 +74,11 @@ export async function loadMonthTransactions(key) {
   return sortTransactions(await getAllByIndex(STORES.transactions, 'date', IDBKeyRange.bound(first, last)));
 }
 
+/** Transactions from the start of month `fromKey` to the end of month `toKey`. */
+export function loadTransactionsBetween(fromKey, toKey) {
+  return getAllByIndex(STORES.transactions, 'date', IDBKeyRange.bound(monthRange(fromKey)[0], monthRange(toKey)[1]));
+}
+
 /** Transactions from the last few months (for "most recently used" categories). */
 export async function loadRecentTransactions(currentKey, months = 6) {
   const [first] = monthRange(addMonths(currentKey, -months));

@@ -8,16 +8,18 @@ import {
   chip, chipRow, stackedBar, formError, fieldRow, amountInput, textInput, dateInput, selectInput,
   categoryTile, categoryGrid, footnote,
 } from '../ui/components.js';
-import { budgetGrid, budgetStatus, barPercent } from '../budgets.js';
+import { budgetGrid, budgetStatus, barPercent, hasBudget } from '../budgets.js';
+import { monthsEnding, monthlyTotals, niceScale } from '../budget-charts.js';
+import { horizontalBars, pairedBars } from '../ui/charts.js';
 import { openSheet } from '../ui/sheet.js';
 import { toISODate, monthKey, addMonths, formatMonthShort, formatMonthName } from '../dates.js';
 import { formatDay, formatWeekday, formatDaysAway, rowAmount } from '../format.js';
 import { loadRecurring, upcoming, UPCOMING_DAYS } from '../recurring.js';
 import { openRecurringSheet } from './recurring.js';
-import { formatMoney, parseMoney, centsToDecimalString } from '../money.js';
+import { formatMoney, formatMoneyCompact, parseMoney, centsToDecimalString } from '../money.js';
 import { loadCategories, categoriesForPicker } from '../categories.js';
 import {
-  loadMonthTransactions, loadRecentTransactions, summarize, validateTransaction,
+  loadMonthTransactions, loadRecentTransactions, loadTransactionsBetween, summarize, validateTransaction,
   saveTransaction, deleteTransaction, NOTE_MAX_LENGTH,
 } from '../transactions.js';
 
@@ -154,11 +156,68 @@ function upcomingSection(items, categoriesById, categories) {
   ];
 }
 
+// One-letter month labels (J F M …) fit 12 months on the narrowest phone; the readout
+// line and screen-reader labels give the full month.
+const narrowMonth = new Intl.DateTimeFormat('en-US', { month: 'narrow' });
+
+/** Spending by category this month: horizontal bars, largest first. */
+function spendingChart(summary) {
+  const header = sectionHeader('Spending by category');
+  if (!summary.spentCents) return [header, emptyState({ title: `No spending in ${formatMonthName(month)}`, text: null })];
+  const rows = summary.spending.map((s) => {
+    const name = s.category?.name ?? 'Unknown category';
+    return {
+      name,
+      color: s.category?.color ?? 'indigo',
+      amount: formatMoney(s.spentCents),
+      detail: `${Math.round((s.spentCents * 100) / summary.spentCents)}%`,
+      value: s.spentCents,
+      onClick: () => openCategorySheet({
+        title: name,
+        categoryIds: new Set([s.categoryId]),
+        budgetCents: s.category && hasBudget(s.category) ? s.category.budgetCents : null,
+      }),
+    };
+  });
+  return [header, card(horizontalBars(rows, { label: `Spending by category in ${formatMonthName(month)}` }))];
+}
+
+/** Income and spending for the 12 months ending with the month shown. */
+function trendChart(totals) {
+  const scale = niceScale(Math.max(...totals.map((t) => Math.max(t.incomeCents, t.spentCents))));
+  const points = totals.map((t) => {
+    const [y, m] = t.month.split('-').map(Number);
+    return {
+      label: narrowMonth.format(new Date(y, m - 1, 1)),
+      longLabel: formatMonthShort(t.month),
+      values: { income: t.incomeCents, spending: t.spentCents },
+    };
+  });
+  return [
+    sectionHeader('Last 12 months'),
+    card(pairedBars({
+      label: 'Income and spending, last 12 months',
+      series: [
+        { key: 'income', name: 'Income', className: 'series-income' },
+        { key: 'spending', name: 'Spending', className: 'series-spending' },
+      ],
+      points,
+      ticks: scale.ticks,
+      tickLabel: (cents) => formatMoneyCompact(cents),
+      valueLabel: (cents) => formatMoney(cents, whole),
+      selected: points.length - 1,
+      readout: (p) => `${p.longLabel} · Income ${formatMoney(p.values.income, whole)} · Spent ${formatMoney(p.values.spending, whole)}`,
+    })),
+  ];
+}
+
 /** Draws the month. Data is loaded first and swapped in at once, so nothing flickers. */
 async function draw(view) {
   const token = (drawToken += 1);
-  const [categories, transactions, recent, recurringItems] = await Promise.all([
+  const months = monthsEnding(month, 12);
+  const [categories, transactions, recent, recurringItems, yearTransactions] = await Promise.all([
     loadCategories(), loadMonthTransactions(month), loadRecentTransactions(monthKey(toISODate())), loadRecurring(),
+    loadTransactionsBetween(months[0], months.at(-1)),
   ]);
   if (token !== drawToken || !view.isConnected) return; // a newer draw has started
   pickerData = { categories, recent };
@@ -178,6 +237,8 @@ async function draw(view) {
     summaryCard(summary, grid),
     budgetSection(grid, categories),
     upcomingSection(recurringItems, categoriesById, categories),
+    spendingChart(summary),
+    trendChart(monthlyTotals(yearTransactions, categoriesById, months)),
     sectionHeader('Transactions'),
     transactions.length
       ? listGroup(transactions.map((t) => transactionRow(t, categoriesById)))

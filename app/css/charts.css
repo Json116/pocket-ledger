@@ -1,0 +1,193 @@
+/* Budget charts (js/ui/charts.js). Values come only from theme.css variables.
+ * Marks are thin with rounded data ends; gridlines and labels are recessive;
+ * all text uses the text colours, never a series colour. */
+
+/* ---------- Horizontal bars: spending by category ---------- */
+.hbars {
+  display: flex;
+  flex-direction: column;
+}
+
+.hbar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  width: 100%;
+  min-height: var(--touch-min);
+  padding: var(--space-8) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  touch-action: manipulation;
+  transition: transform var(--press-duration) ease-out;
+}
+
+.hbar:active {
+  transform: scale(var(--press-scale));
+}
+
+.hbar-text {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-12);
+}
+
+.hbar-name {
+  overflow: hidden;
+  color: var(--color-text-secondary);
+  font-size: var(--text-14);
+  font-weight: var(--weight-name);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hbar-amount {
+  flex: none;
+  font-size: var(--text-14);
+  font-weight: var(--weight-name);
+}
+
+.hbar-detail {
+  color: var(--color-text-muted);
+  font-weight: var(--weight-label);
+}
+
+.hbar-track {
+  display: block;
+  height: var(--bar-hbar);
+}
+
+.hbar-fill {
+  display: block;
+  min-width: var(--bar-hbar);
+  height: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--solid);
+}
+
+/* ---------- Paired bars: income vs spending per month ---------- */
+.chart {
+  margin: 0;
+}
+
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-14);
+  color: var(--color-text-muted);
+  font-size: var(--text-13);
+  font-weight: var(--weight-label);
+}
+
+.chart-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-6);
+}
+
+.chart-swatch {
+  width: var(--space-10);
+  height: var(--space-10);
+  border-radius: var(--radius-pill);
+}
+
+.chart-readout {
+  margin-top: var(--space-8);
+  font-size: var(--text-14);
+  font-weight: var(--weight-name);
+}
+
+.chart-plot {
+  position: relative;
+  margin-top: var(--space-12);
+  padding-top: var(--space-10); /* room for the top axis label */
+}
+
+.chart-grid {
+  position: absolute;
+  top: var(--space-10);
+  right: 0;
+  left: 0;
+  height: var(--chart-height);
+  pointer-events: none;
+}
+
+.chart-gridline {
+  position: absolute;
+  right: 0;
+  left: var(--chart-axis-width);
+  border-top: var(--border-width) solid var(--color-divider);
+}
+
+/* Axis labels sit in their own column, centred on their gridline */
+.chart-tick {
+  position: absolute;
+  right: 100%;
+  padding-right: var(--space-4);
+  transform: translateY(-50%);
+  color: var(--color-text-muted);
+  white-space: nowrap;
+  font-size: var(--text-11);
+  font-weight: var(--weight-label);
+}
+
+.chart-groups {
+  position: relative;
+  display: grid;
+  margin-left: var(--chart-axis-width);
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.chart-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-muted);
+  touch-action: manipulation;
+}
+
+.chart-group-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: var(--bar-gap);
+  height: var(--chart-height);
+}
+
+.chart-bar {
+  flex: 0 1 var(--chart-bar-width);
+  border-radius: var(--radius-pill) var(--radius-pill) 0 0;
+}
+
+.chart-bar.has-value {
+  min-height: var(--bar-gap);
+}
+
+.chart-group[aria-pressed="false"] .chart-bar {
+  opacity: var(--chart-dim);
+}
+
+.chart-label {
+  padding-top: var(--space-6);
+  font-size: var(--text-11);
+  font-weight: var(--weight-label);
+  text-align: center;
+  white-space: nowrap;
+}
+
+.chart-group[aria-pressed="true"] .chart-label {
+  color: var(--color-text);
+  font-weight: var(--weight-strong);
+}
+
+/* Series colours (validated: light and dark) */
+.series-income { background: var(--cat-green); }
+.series-spending { background: var(--color-accent); }
+

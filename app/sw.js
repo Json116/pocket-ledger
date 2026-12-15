@@ -12,6 +12,7 @@ const CACHE = `pocket-ledger-${VERSION}`;
 const FILES = [
   './',
   'css/base.css',
+  'css/charts.css',
   'css/components.css',
   'css/shell.css',
   'css/theme.css',
@@ -29,6 +30,7 @@ const FILES = [
   'js/backup-actions.js',
   'js/backup-store.js',
   'js/backup.js',
+  'js/budget-charts.js',
   'js/budgets.js',
   'js/categories.js',
   'js/dates.js',
@@ -58,6 +60,7 @@ const FILES = [
   'js/theme-init.js',
   'js/theme.js',
   'js/transactions.js',
+  'js/ui/charts.js',
   'js/ui/components.js',
   'js/ui/dom.js',
   'js/ui/share.js',

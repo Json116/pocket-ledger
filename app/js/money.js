@@ -83,3 +83,15 @@ export function sumCents(values) {
   for (const v of values) total += assertCents(v);
   return assertCents(total, 'total');
 }
+
+const compactFormatters = new Map();
+
+/** Short form for chart axes: 150000 -> "$1.5K", 400000 -> "$4K", 50000 -> "$500". */
+export function formatMoneyCompact(cents, { currency = DEFAULT_CURRENCY } = {}) {
+  if (!compactFormatters.has(currency)) {
+    compactFormatters.set(currency, new Intl.NumberFormat(LOCALE, {
+      style: 'currency', currency, notation: 'compact', maximumFractionDigits: 1,
+    }));
+  }
+  return compactFormatters.get(currency).format(centsToDecimalString(cents)).replace('-', MINUS);
+}

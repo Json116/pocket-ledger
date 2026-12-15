@@ -154,6 +154,12 @@
   --bar-summary: 12px;
   --bar-tile: 6px;
   --bar-gap: 3px;
+  --chart-height: 150px;        /* plot area of the 12-month chart */
+  --chart-axis-width: 34px;     /* column for axis labels ($7.5K) */
+  --chart-bar-width: 10px;      /* widest a paired bar gets */
+  --chart-dim: 0.35;            /* opacity of months not selected */
+  --bar-hbar: 8px;              /* horizontal bars (spending by category) */
+  --sr-only-size: 1px;          /* screen-reader-only content */
   --chart-line: 2.5px;
   --hero-on-fill-18: rgba(255, 255, 255, 0.18);  /* hero change chip */
   --hero-area-14: rgba(255, 255, 255, 0.14);     /* hero chart area */
