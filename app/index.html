@@ -6,6 +6,16 @@
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src https://finnhub.io; base-uri 'none'; form-action 'none'">
   <meta name="referrer" content="no-referrer">
   <title>Pocket Ledger</title>
+  <!-- Home-screen app. theme-color follows the in-app Light/Dark choice (theme-init.js, theme.js). -->
+  <meta name="theme-color" content="#F2F4F7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Pocket Ledger">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <script src="js/theme-init.js"></script>
   <link rel="stylesheet" href="css/theme.css">
   <link rel="stylesheet" href="css/base.css">
@@ -15,6 +25,7 @@
 </head>
 <body>
   <p class="error-banner" id="app-error" role="alert" hidden></p>
+  <button class="update-banner" id="update-banner" type="button" hidden>Update available. Tap to reload.</button>
 
   <div id="app">
     <main class="screen" id="screen"></main>

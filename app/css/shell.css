@@ -284,3 +284,30 @@
   margin-top: var(--space-8);
   font-weight: var(--weight-strong);
 }
+
+/* ---------- Update banner: just above the tab bar, above the add button ---------- */
+.update-banner {
+  position: fixed;
+  right: calc(var(--screen-padding) + env(safe-area-inset-right));
+  bottom: calc(var(--tabbar-height) + var(--space-12));
+  left: calc(var(--screen-padding) + env(safe-area-inset-left));
+  z-index: 20;
+  height: var(--touch-min);
+  padding: 0 var(--space-16);
+  border: 0;
+  border-radius: var(--radius-tile);
+  background: var(--color-accent);
+  box-shadow: var(--shadow-add);
+  color: var(--color-on-accent);
+  font-weight: var(--weight-strong);
+  touch-action: manipulation;
+}
+
+.update-banner:active {
+  background: var(--color-accent-pressed);
+}
+
+/* While the banner shows, the add button moves up above it */
+body.update-available .add-button {
+  bottom: calc(var(--tabbar-height) + var(--space-12) + var(--touch-min) + var(--space-12));
+}

@@ -1,0 +1,47 @@
+# Publishes app/ to GitHub Pages. Runs ONLY when started by hand
+# (gh workflow run deploy.yml, or the Actions tab): pushes never deploy.
+name: Deploy to GitHub Pages
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Run tests
+        run: npm test
+
+      - name: Stamp the version into the service worker
+        # Each deploy gets a new service worker, so phones see "Update available".
+        run: |
+          grep -q "__BUILD_VERSION__" app/sw.js
+          sed -i "s/__BUILD_VERSION__/${GITHUB_SHA::12}/" app/sw.js
+          grep -n "const VERSION" app/sw.js
+
+      - uses: actions/configure-pages@v5
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: app
+
+      - id: deployment
+        uses: actions/deploy-pages@v4

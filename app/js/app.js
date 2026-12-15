@@ -4,6 +4,7 @@ import { loadSettings } from './settings-store.js';
 import { requestPersistence } from './persist.js';
 import { appState } from './app-state.js';
 import { startShell } from './shell.js';
+import { startUpdates } from './updates.js';
 
 function showError(message) {
   const banner = document.querySelector('#app-error');
@@ -23,6 +24,7 @@ async function start() {
   }
   appState.persistent = await requestPersistence();
   startShell();
+  startUpdates();
 }
 
 start();

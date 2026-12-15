@@ -4,6 +4,8 @@
 try {
   if (localStorage.getItem('pocket-ledger-theme') === 'dark') {
     document.documentElement.dataset.theme = 'dark';
+    // Browser/status bar colour = page background (--color-bg in dark mode)
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', '#0E1017');
   }
 } catch {
   // Storage unavailable: stay light.
