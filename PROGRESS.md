@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Current Status
-Build steps 1–7 done. The app is set up as an iPhone home-screen app with offline support and a manual deploy workflow; first deploy to GitHub Pages in progress. Next: user tests on the iPhone, then step 8, recurring items.
+Build steps 1–7 done and deployed to https://json116.github.io/pocket-ledger/ (budgeting, categories, budgets, backups; offline home-screen app). Next: user tests on the iPhone (see Known Issues checklist), then step 8, recurring items.
 Last updated: 2026-12-15
 
 ## Completed
@@ -37,7 +37,7 @@ Nothing in progress
 16. Final README
 
 ## Last Deployed
-Never deployed.
+2026-12-15: commit 1360dde (steps 1–7), workflow run 49568567955. GitHub Pages enabled (source: GitHub Actions). Checked live: loads, offline works, service worker version 1360ddee97a6, dev tools and gallery hidden.
 
 ## Decisions Log
 - 2026-12-14: App name "Pocket Ledger", repository "pocket-ledger". User's choice (default).
