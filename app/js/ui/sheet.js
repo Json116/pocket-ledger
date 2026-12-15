@@ -34,15 +34,16 @@ function closeLayer(layer, returnFocus) {
  *   canSave   false to disable Save
  *   onDelete  if given, a Delete row is shown at the bottom (always confirmed first)
  *   focus     element to focus immediately (opens the keypad while the tap is still active)
+ *   cancelLabel  null for a view-only sheet with just a Done-style button (saveLabel)
  * Returns { close }.
  */
-export function openSheet({ title, body, saveLabel = 'Save', onSave, canSave = true, deleteLabel = 'Delete', deleteMessage, onDelete, focus }) {
+export function openSheet({ title, body, saveLabel = 'Save', onSave, canSave = true, cancelLabel = 'Cancel', deleteLabel = 'Delete', deleteMessage, onDelete, focus }) {
   const returnFocus = document.activeElement;
   const titleId = `sheet-title-${Date.now()}`;
   const save = h('button', { class: 'sheet-save', type: 'submit', disabled: !canSave || !onSave }, saveLabel);
   const form = h('form', { class: 'sheet', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': titleId, novalidate: true },
     h('div', { class: 'sheet-header' },
-      h('button', { class: 'sheet-cancel', type: 'button', onClick: () => close() }, 'Cancel'),
+      cancelLabel ? h('button', { class: 'sheet-cancel', type: 'button', onClick: () => close() }, cancelLabel) : h('span'),
       h('h2', { class: 'sheet-title', id: titleId }, title),
       save),
     h('div', { class: 'sheet-body' },
@@ -65,7 +66,7 @@ export function openSheet({ title, body, saveLabel = 'Save', onSave, canSave = t
   });
 
   const layer = openLayer(form, () => close());
-  (focus ?? form.querySelector('.sheet-cancel')).focus({ preventScroll: true });
+  (focus ?? form.querySelector('.sheet-cancel') ?? save).focus({ preventScroll: true });
 
   function close() {
     closeLayer(layer, returnFocus);

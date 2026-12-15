@@ -70,7 +70,7 @@ export function listGroup(...rows) {
 
 /** Coloured icon tile. color: one of CATEGORY_COLORS, or 'debt'. */
 export function iconTile(iconName, color = 'indigo', { small = false } = {}) {
-  return h('span', { class: ['icon-tile', small && 'icon-tile-small', `cat-${color}`] }, icon(iconName));
+  return h('span', { class: ['icon-tile', small && 'icon-tile-small', color && `cat-${color}`] }, icon(iconName));
 }
 
 /**
@@ -196,4 +196,86 @@ export function stackedBar(segments, { label } = {}) {
 /** Inline error message for a form (announced to screen readers). */
 export function formError() {
   return h('p', { class: 'form-error', role: 'alert', hidden: true });
+}
+
+/**
+ * Category tile in the Budget grid. status: { text, tone } (tone: positive | warning |
+ * negative | muted). bar: percent 0-100, or null for no bar. over: bar turns negative.
+ */
+export function categoryTile({ iconName, color, name, status, amount, budget, bar = null, over = false, onClick }) {
+  let barEl = null;
+  if (bar != null) {
+    const fill = h('span', { class: ['tile-bar-fill', over && 'tile-bar-over'] });
+    fill.style.width = `${bar}%`;
+    barEl = h('span', { class: 'tile-bar', 'aria-hidden': 'true' }, fill);
+  }
+  return h('button', { class: ['category-tile', color && `cat-${color}`], type: 'button', onClick },
+    h('span', { class: 'tile-top' },
+      iconTile(iconName, color, { small: true }),
+      status ? h('span', { class: ['tile-status', 'num', `tone-${status.tone}`] }, status.text) : null),
+    h('span', { class: 'tile-name' }, name),
+    h('span', { class: 'tile-amount num' }, amount, budget ? h('span', { class: 'tile-budget' }, ` / ${budget}`) : null),
+    barEl);
+}
+
+export function categoryGrid(...tiles) {
+  return h('div', { class: 'category-grid' }, tiles);
+}
+
+/** A field with its label above the control (pickers). */
+export function fieldBlock(label, control) {
+  return h('div', { class: 'field-block' }, h('p', { class: 'field-label', 'aria-hidden': 'true' }, label), control);
+}
+
+/** One-of-many picker of buttons (aria-pressed); options: [{ value, label, content, className }]. */
+function pickerGrid({ label, options, selected, onChange, className }) {
+  const group = h('div', { class: ['picker-grid', className], role: 'group', 'aria-label': label });
+  for (const option of options) {
+    group.append(h('button', {
+      class: ['picker-option', option.className],
+      type: 'button',
+      'aria-label': option.label,
+      'aria-pressed': String(option.value === selected),
+      dataset: { value: option.value },
+      onClick: (event) => {
+        for (const b of group.children) b.setAttribute('aria-pressed', String(b === event.currentTarget));
+        onChange?.(option.value);
+      },
+    }, option.content));
+  }
+  return group;
+}
+
+const COLOR_NAMES = {
+  indigo: 'Indigo', green: 'Green', orange: 'Orange', blue: 'Blue',
+  purple: 'Purple', amber: 'Amber', teal: 'Teal', pink: 'Pink',
+};
+
+/** The eight category colours as round swatches. */
+export function colorPicker({ selected, onChange }) {
+  return pickerGrid({
+    label: 'Colour',
+    className: 'color-picker',
+    selected,
+    onChange,
+    options: CATEGORY_COLORS.map((c) => ({
+      value: c, label: COLOR_NAMES[c], content: h('span', { class: ['swatch', `cat-${c}`] }),
+    })),
+  });
+}
+
+/** Category icons, shown in the chosen colour. Call setColor(color) to recolour. */
+export function iconPicker({ icons, labels = {}, selected, color, onChange }) {
+  const grid = pickerGrid({
+    label: 'Icon',
+    className: ['icon-picker', `cat-${color}`].join(' '),
+    selected,
+    onChange,
+    options: icons.map((name) => ({ value: name, label: labels[name] ?? name, content: iconTile(name, null, { small: true }) })),
+  });
+  grid.setColor = (next) => {
+    grid.classList.remove(...CATEGORY_COLORS.map((c) => `cat-${c}`));
+    grid.classList.add(`cat-${next}`);
+  };
+  return grid;
 }

@@ -1,11 +1,14 @@
-// Budget tab: month switcher, the month's summary (spent, income, saved, left over)
-// and its transactions. Add, edit and delete transactions in a sheet.
-// Budgets per category and the category grid arrive in build step 5.
-import { h } from '../ui/dom.js';
+// Budget tab: month switcher, the month's summary (spent against the total budget,
+// income, saved, left over), the category grid with budget bars, and the month's
+// transactions. Add, edit and delete transactions in a sheet; tap a tile to see that
+// category's transactions. "Manage" opens the categories screen.
+import { h, setChildren } from '../ui/dom.js';
 import {
   screenHeader, monthSwitcher, emptyState, card, sectionHeader, listGroup, listRow,
   chip, chipRow, stackedBar, formError, fieldRow, amountInput, textInput, dateInput, selectInput,
+  categoryTile, categoryGrid, footnote,
 } from '../ui/components.js';
+import { budgetGrid, budgetStatus, barPercent } from '../budgets.js';
 import { openSheet } from '../ui/sheet.js';
 import { toISODate, monthKey, addMonths, formatMonthShort, formatMonthName, fromISODate } from '../dates.js';
 import { formatMoney, parseMoney, centsToDecimalString } from '../money.js';
@@ -21,6 +24,7 @@ let drawToken = 0;
 // Categories and recent transactions from the last draw, so the add sheet can open
 // within the tap (iOS only opens the keypad for focus inside a user gesture).
 let pickerData = null;
+let navigateTo = null;
 
 const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 const whole = { cents: false };
@@ -36,10 +40,27 @@ function rowAmount(cents, kind) {
   return formatMoney(-cents);
 }
 
-function summaryCard(summary) {
+/** Whole dollars, except amounts under $1 (so "$0.40 left" never shows as "$0 left"). */
+function shortMoney(cents) {
+  return formatMoney(cents, { cents: cents !== 0 && Math.abs(cents) < 100 });
+}
+
+const STATUS_TONES = { ok: 'positive', warning: 'warning', over: 'negative' };
+
+/** "$188 left" / "$36 over", with its tone. null without a budget. */
+function statusText(status) {
+  if (status.state === 'none') return null;
+  const text = status.state === 'over' ? `${shortMoney(-status.leftCents)} over` : `${shortMoney(status.leftCents)} left`;
+  return { text, tone: STATUS_TONES[status.state] };
+}
+
+function summaryCard(summary, grid) {
+  const overall = statusText(grid.status);
   return card(
     h('p', { class: 'card-label' }, `Spent in ${formatMonthName(month)}`),
-    h('p', { class: 'summary-value num' }, formatMoney(summary.spentCents, whole)),
+    h('p', { class: 'summary-value num' },
+      formatMoney(summary.spentCents, whole),
+      grid.totalBudgetCents > 0 ? h('span', { class: 'summary-of' }, ` of ${formatMoney(grid.totalBudgetCents, whole)}`) : null),
     summary.spentCents > 0 ? stackedBar(
       summary.spending.map((s) => ({
         color: s.category?.color ?? 'indigo',
@@ -49,6 +70,7 @@ function summaryCard(summary) {
       { label: `Spending by category: ${summary.spending.map((s) => `${s.category?.name ?? 'Unknown'} ${formatMoney(s.spentCents, whole)}`).join(', ')}` },
     ) : null,
     chipRow(
+      overall ? chip(`${overall.text} · ${grid.status.percentUsed}% used`, overall.tone) : null,
       chip(`Income ${formatMoney(summary.incomeCents, whole)}`),
       chip(`Saved ${formatMoney(summary.savedCents, whole)}`),
       chip(`Left over ${formatMoney(summary.leftOverCents, whole)}`),
@@ -56,7 +78,41 @@ function summaryCard(summary) {
   );
 }
 
-function transactionRow(t, categoriesById) {
+function budgetSection(grid, categories) {
+  const tiles = grid.tiles.map(({ category, spentCents, status }) => categoryTile({
+    iconName: category.icon,
+    color: category.color,
+    name: category.name,
+    status: statusText(status),
+    amount: shortMoney(spentCents),
+    budget: formatMoney(category.budgetCents, whole),
+    bar: barPercent(spentCents, category.budgetCents),
+    over: status.state === 'over',
+    onClick: () => openCategorySheet({ title: category.name, categoryIds: new Set([category.id]), budgetCents: category.budgetCents }),
+  }));
+  if (grid.unbudgeted.spentCents > 0) {
+    tiles.push(categoryTile({
+      iconName: 'ellipsis',
+      color: null,
+      name: 'Unbudgeted',
+      status: { text: 'No budget', tone: 'muted' },
+      amount: shortMoney(grid.unbudgeted.spentCents),
+      onClick: () => openCategorySheet({ title: 'Unbudgeted', categoryIds: grid.unbudgeted.categoryIds, budgetCents: null }),
+    }));
+  }
+  const manage = { text: 'Manage', onClick: () => navigateTo?.('categories') };
+  if (!grid.tiles.length && !tiles.length) {
+    return [sectionHeader('Categories', manage),
+      emptyState({ title: 'No budgets yet', text: 'Tap Manage to set a monthly budget for a category.' })];
+  }
+  return [
+    sectionHeader('Categories', manage),
+    categoryGrid(tiles),
+    grid.tiles.length ? null : footnote('Tap Manage to set monthly budgets.'),
+  ];
+}
+
+function transactionRow(t, categoriesById, onChange) {
   const category = categoriesById.get(t.categoryId);
   const name = category?.name ?? 'Unknown category';
   const kind = category?.kind ?? 'expense';
@@ -68,7 +124,7 @@ function transactionRow(t, categoriesById) {
     amount: rowAmount(t.amountCents, kind),
     amountSub: kind === 'income' ? 'Income' : kind === 'saving' ? 'Saved' : null,
     amountSubTone: kind === 'income' ? 'positive' : 'muted',
-    onClick: () => openTransactionSheet(t),
+    onClick: () => openTransactionSheet(t, { onChange }),
   });
 }
 
@@ -82,8 +138,9 @@ async function draw(view) {
   pickerData = { categories, recent };
   const categoriesById = new Map(categories.map((c) => [c.id, c]));
   const summary = summarize(transactions, categoriesById);
+  const grid = budgetGrid(categories, transactions);
 
-  view.replaceChildren(
+  setChildren(view,
     screenHeader({
       title: 'Budget',
       actions: [monthSwitcher({
@@ -92,7 +149,8 @@ async function draw(view) {
         onNext: () => { month = addMonths(month, 1); draw(view); },
       })],
     }),
-    summaryCard(summary),
+    summaryCard(summary, grid),
+    budgetSection(grid, categories),
     sectionHeader('Transactions'),
     transactions.length
       ? listGroup(transactions.map((t) => transactionRow(t, categoriesById)))
@@ -100,8 +158,47 @@ async function draw(view) {
   );
 }
 
-/** Add (no transaction given) or edit sheet. */
-function openTransactionSheet(existing = null) {
+/**
+ * A category's transactions this month (or the Unbudgeted group's), with what was
+ * spent against its budget. Rows open the edit sheet; the list refreshes after changes.
+ */
+function openCategorySheet({ title, categoryIds, budgetCents }) {
+  const sheetMonth = month;
+  const content = h('div', { class: 'sheet-stack' });
+
+  async function fill() {
+    const [categories, all] = await Promise.all([loadCategories(), loadMonthTransactions(sheetMonth)]);
+    const byId = new Map(categories.map((c) => [c.id, c]));
+    const list = all.filter((t) => categoryIds.has(t.categoryId));
+    const spent = summarize(list, byId).spentCents;
+    const status = statusText(budgetStatus(spent, budgetCents));
+    setChildren(content,
+      chipRow(
+        chip(`Spent ${formatMoney(spent)}`),
+        budgetCents ? chip(`Budget ${formatMoney(budgetCents, whole)}`) : null,
+        status ? chip(status.text, status.tone) : null,
+      ),
+      list.length
+        ? listGroup(list.map((t) => transactionRow(t, byId, fill)))
+        : emptyState({ title: `No transactions in ${formatMonthName(sheetMonth)}`, text: null }),
+    );
+  }
+
+  openSheet({
+    title: `${title} · ${formatMonthShort(sheetMonth)}`,
+    cancelLabel: null,
+    saveLabel: 'Done',
+    onSave: () => true,
+    body: content,
+  });
+  fill();
+}
+
+/**
+ * Add (no transaction given) or edit sheet.
+ * onChange: called after a save or delete (e.g. to refresh an open category sheet).
+ */
+function openTransactionSheet(existing = null, { onChange } = {}) {
   if (!pickerData) return; // the screen hasn't loaded yet
   const today = toISODate();
   const { categories, recent } = pickerData;
@@ -144,8 +241,9 @@ function openTransactionSheet(existing = null) {
         return false;
       }
       const saved = await saveTransaction(record);
-      month = monthKey(saved.date); // show the month the transaction is in
+      if (!onChange) month = monthKey(saved.date); // show the month the transaction is in
       if (currentView) await draw(currentView);
+      await onChange?.();
       return true;
     },
     deleteLabel: 'Delete transaction',
@@ -153,6 +251,7 @@ function openTransactionSheet(existing = null) {
     onDelete: existing ? async () => {
       await deleteTransaction(existing.id);
       if (currentView) await draw(currentView);
+      await onChange?.();
     } : null,
   });
 }
@@ -160,8 +259,9 @@ function openTransactionSheet(existing = null) {
 export default {
   addLabel: 'Add transaction',
   onAdd: () => openTransactionSheet(),
-  async render(view) {
+  async render(view, { navigate }) {
     currentView = view;
+    navigateTo = navigate;
     await draw(view);
   },
 };

@@ -9,9 +9,10 @@ import budget from './screens/budget.js';
 import investments from './screens/investments.js';
 import accounts from './screens/accounts.js';
 import settings from './screens/settings.js';
+import categories from './screens/categories.js';
 import gallery from './screens/gallery.js';
 
-const screens = { overview, budget, investments, accounts, settings, gallery };
+const screens = { overview, budget, investments, accounts, settings, categories, gallery };
 
 let currentName = null;
 const ctx = { navigate, refresh: () => render() };

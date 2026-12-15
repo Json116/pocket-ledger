@@ -39,3 +39,9 @@ export function icon(name, className = 'icon') {
   svg.append(use);
   return svg;
 }
+
+/** Replaces an element's children (arrays are flattened; null/false skipped, as in h()). */
+export function setChildren(el, ...children) {
+  el.replaceChildren();
+  appendChildren(el, children);
+}

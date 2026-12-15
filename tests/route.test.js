@@ -31,3 +31,8 @@ test('month labels', () => {
   assert.equal(formatMonthShort('2027-01'), 'Jan 2027');
   assert.equal(formatMonthName('2026-12'), 'December');
 });
+
+test('Manage categories is a screen under the Budget tab', () => {
+  assert.equal(parseRoute('#/categories'), 'categories');
+  assert.equal(tabFor('categories'), 'budget');
+});

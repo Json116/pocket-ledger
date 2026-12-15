@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Current Status
-Build steps 1–4 done (project setup, storage layer, app shell, categories and transactions). Budget tab shows the month's spending, income, saved and left over, and lists transactions that can be added, edited and deleted. Next: step 5, monthly budgets.
+Build steps 1–5 done (setup, storage, app shell, categories and transactions, monthly budgets). Budget tab has the summary against the total budget, the category grid with bars and an Unbudgeted tile, per-category transaction lists, and Manage categories. Next: step 6, backups.
 Last updated: 2026-12-15
 
 ## Completed
@@ -13,6 +13,7 @@ Last updated: 2026-12-15
 - [x] Step 3: App shell (2026-12-14): bottom tab bar (Overview, Budget, Investments, Accounts) with active pill; hash routing without reloads (js/route.js, js/shell.js; #/settings from the gear, dev-only #/gallery); safe areas (top on screens, home indicator under tab bar); add button on Budget/Investments/Accounts (opens placeholder sheets for now); components in js/ui/components.js + css/components.css (screen header, header button, month switcher, hero card with range pills, white cards, section header, list group/rows, icon tiles + category colours, chips, empty state, segmented control, buttons, form field rows); sheets and iOS-style confirmations in js/ui/sheet.js (slide-up, dimmed background, Cancel/Save, Enter saves, Escape/scrim closes, Delete always confirmed, background inert); Settings rebuilt on the components; component gallery for checking; preview page removed; 43 tests; WebKit checks of every screen at 375/393/430 in light and dark (navigation, tab highlight, month switcher, sheet focus/validation/delete/escape, nothing hidden behind the tab bar, no overflow)
 
 - [x] Step 4: Categories and transactions (2026-12-15): starter categories (15, spec list, colours spread so grid neighbours differ) added by schema migration v2 only when there are no categories; js/starter-categories.js, js/categories.js (display order, picker order = most recently used first, archived hidden), js/transactions.js (month loading via the date index, validation, save/delete, summarize: income, spent, saved, left over, spending per category); Budget tab: month switcher, summary card ("Spent in December", stacked bar by category, Income / Saved / Left over chips), transaction list (note or category, category · date, −$ spending, +$ income, "Saved" for savings), add/edit sheet (amount keypad focused on add, category, date defaulting to today, note, inline error messages), delete with confirmation; after saving, the view moves to the transaction's month; demo data and Delete all data reuse the starter categories; 56 tests; WebKit checks: fresh install, add/edit/delete, month switching, reload, demo data, at 375/393/430 in light and dark (no overflow, no clipped text)
+- [x] Step 5: Monthly budgets (2026-12-15): js/budgets.js (budgetStatus ok/warning 80–100%/over, budgetGrid, barPercent); Budget summary shows "of $total budget" and a status chip ("$1,110 left · 64% used" / "$36 over"); category grid (2 columns, icon, "$X left / $X over" in status colours, amount / budget, bar in category colour, negative when over) plus an Unbudgeted tile; tap a tile for that month's transactions in a sheet (edit from there, list refreshes); Manage categories screen (#/categories, under the Budget tab): sections Expenses / Income / Saving & investing / Archived, ▲ / ▼ reorder, add/edit sheet (name, type, monthly budget, colour swatches, icon grid), archive/unarchive, delete (unused: confirm; used: choose a category to move its transactions and recurring items to, then confirm; one database transaction); openSheet cancelLabel option for view-only sheets; setChildren() DOM helper; 70 tests; WebKit checks of every flow at 375/393/430 in light and dark (no overflow or clipped text)
 
 ## In Progress
 Nothing in progress
@@ -74,6 +75,12 @@ Never deployed.
 - 2026-12-15: Category picker is a native select (iOS wheel), most recently used first (last 6 months of transactions), then the rest in display order; labels are just the category names.
 - 2026-12-15: The add sheet opens straight from the tap using category data cached on the last draw, because iOS only opens the keypad when focus happens inside the tap.
 - 2026-12-15: The "Tap a category to see its transactions" view comes with the category grid in step 5.
+- 2026-12-15: Budget grid: each active expense category WITH a budget gets its own tile; spending in every other expense category (no budget, archived or unknown) is combined in one "Unbudgeted" tile (amount, "No budget", no bar), shown only when it has spending. Reading of the spec's two lines on unbudgeted categories; easy to change.
+- 2026-12-15: Budget status: "warning" from 80% used up to and including 100% ("$0 left"), "over" above 100%. Overall status compares all spending (including unbudgeted) with the total of all budgets. Amounts on tiles/chips are whole dollars, except under $1 (so "$0.40 left" isn't shown as "$0 left").
+- 2026-12-15: Only expense categories have budgets; switching a category to income or saving removes its budget. Budgets must be more than zero; empty means no budget.
+- 2026-12-15: Archived categories: hidden from the grid, the total budget and the transaction picker; their past transactions keep them (and count as Unbudgeted). Unarchiving puts the category at the end of its list.
+- 2026-12-15: Deleting a used category moves its transactions (and any recurring items) to a chosen category and deletes it in one database transaction, after a confirmation.
+- 2026-12-15: Category icons available: the 14 from the spec's icon list (no new icons added).
 
 ## Known Issues
 - Settings > Data shows whether the browser granted persistent storage. In the headless test browser it says "Not protected"; check what the iPhone home-screen app reports after the first deploy (step 7).
