@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Current Status
-Build steps 1–15 done; 1–13 deployed (steps 14–15 not yet deployed; the spec suggests a deploy after 15). Next: step 16, final README.
+Build steps 1–15 done and deployed. Next: step 16, final README.
 Last updated: 2026-12-15
 
 ## Completed
@@ -47,7 +47,8 @@ Nothing in progress
 16. Final README
 
 ## Last Deployed
-2026-12-15: commit 9a77e1f (steps 1–13), workflow run 49591965731. Checked live: service worker version 9a77e1f148f6, Investments tab with Add holding, Settings > Live prices (key not set), no Finnhub requests without live holdings, dev tools hidden, no errors.
+2026-12-15: commit 855d3d2 (steps 1–15), workflow run 49597525365 (attempt 1 failed at deploy-pages: "No artifacts named github-pages were found" right after a successful upload, a GitHub-side timing issue; re-run of the same run succeeded). Checked live: service worker version 855d3d262aa4, Overview with Net worth hero, Investments, no snapshots or Finnhub requests on a fresh install without data, dev tools hidden, no errors.
+Earlier: 2026-12-15: commit 9a77e1f (steps 1–13), workflow run 49591965731. Checked live: service worker version 9a77e1f148f6, Investments tab with Add holding, Settings > Live prices (key not set), no Finnhub requests without live holdings, dev tools hidden, no errors.
 Earlier: 2026-12-15: commit 4e636c8 (steps 1–11a), workflow run 49584468229. Checked live: service worker version 4e636c811f58, fresh install at database v4 with 16 categories (incl. Card payment), Budget charts present, dev tools hidden, no errors. Note: GitHub warns the deploy actions target Node.js 20 (deprecated); harmless for now, update the action versions at some point.
 Earlier: 2026-12-15: commit 1360dde (steps 1–7), workflow run 49568567955. GitHub Pages enabled (source: GitHub Actions). Checked live: loads, offline works, service worker version 1360ddee97a6, dev tools and gallery hidden.
 
