@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Current Status
-Build steps 1–10 done (steps 8–10 not deployed yet; live site has steps 1–7). Next: step 11, mortgage.
+Build steps 1–10 done (steps 8–10 not deployed yet; live site has steps 1–7). Next: step 11, mortgage; then 11a, the Budget → account link.
 Last updated: 2026-12-15
 
 ## Completed
@@ -33,6 +33,7 @@ Nothing in progress
 9. Budget charts: spending by category, 12-month trend
 10. Accounts: assets/liabilities, balance updates with history chart, APY projection, stale labels
 11. Mortgage: amortization maths + tests, mortgage screen, statement overrides, extra payment calculator, amortization table, home equity
+11a. Budget → account link (added 2026-12-15): link a category (e.g. "Card payments") to an account; saving a payment offers "Also lower <account> to $X?" (latest balance minus the payment; one tap, or skip); account screen shows payments from Budget this month; statement updates still set the real balance. If purchases made on the card are also logged in Budget, payments get a type that doesn't count as spending (ask the user which way they log at the start of this step)
 12. Investments, manual: holdings, trades, average cost, gains, manual prices; portfolio maths tests
 13. Live prices: API key setting, Finnhub fetching, throttling, caching, offline fallback
 14. Portfolio growth chart with daily snapshots and ranges
@@ -112,6 +113,7 @@ Nothing in progress
 - 2026-12-15: A new account is created together with its starting balance (both required); archived accounts keep their history but are left out of totals.
 - 2026-12-15: The balance history chart's axis is fitted to the values (labelled top and bottom), not started at $0, so changes on large balances are visible; bar charts keep a zero baseline.
 - 2026-12-15: Linking a retirement account to holdings (balance from the Investments tab) comes with step 12, when holdings exist; until then every account is a balance updated by hand.
+- 2026-12-15: Changes the 2026-12-14 "transactions and balances are separate" decision (user approved): add an optional, confirmed link from Budget payments to an account (step 11a, after the mortgage). Never automatic: each balance change is offered and confirmed; statement balances remain the source of truth. The mortgage is not linked (its balance comes from the schedule in step 11).
 
 ## Known Issues
 - Settings > Data shows whether the browser granted persistent storage. In the headless test browser it says "Not protected"; check what the iPhone home-screen app reports after the first deploy (step 7).
