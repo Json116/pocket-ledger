@@ -4,6 +4,7 @@ import { STORES } from './schema.js';
 import { isLocalDev } from './dev.js';
 import { buildDemoData } from './demo-data.js';
 import { starterCategories, cardPaymentCategory } from './starter-categories.js';
+import { loadPosition } from './snapshots.js';
 
 function assertLocal() {
   if (!isLocalDev()) throw new Error('Developer tools only work on the local preview.');
@@ -26,8 +27,17 @@ export async function loadDemoData() {
     ...demo.mortgages.map((put) => ({ store: STORES.mortgages, put })),
     ...demo.holdings.map((put) => ({ store: STORES.holdings, put })),
     ...demo.trades.map((put) => ({ store: STORES.trades, put })),
-    ...demo.snapshots.map((put) => ({ store: STORES.snapshots, put })),
   ]);
+  // The made-up history leads into today's demo totals (worked out from the demo
+  // accounts just saved), so the net worth chart and "since last month" look natural.
+  const { worth } = await loadPosition();
+  const days = demo.snapshots.length;
+  await writeMany(demo.snapshots.map((snap, i) => {
+    const before = days - i; // days before today
+    const liabilitiesCents = worth.liabilitiesCents + before * 2500;
+    const netWorthCents = worth.netWorthCents - before * 1800 + Math.round(Math.sin(i / 6) * 60000);
+    return { store: STORES.snapshots, put: { ...snap, netWorthCents, liabilitiesCents, assetsCents: netWorthCents + liabilitiesCents } };
+  }));
   return demo;
 }
 

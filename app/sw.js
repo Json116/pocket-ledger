@@ -44,6 +44,7 @@ const FILES = [
   'js/investments.js',
   'js/money.js',
   'js/mortgage.js',
+  'js/overview.js',
   'js/persist.js',
   'js/prices.js',
   'js/records.js',
