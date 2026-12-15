@@ -17,6 +17,8 @@ import { mortgageSections, setupCard } from './mortgage.js';
 import { cardBalance, isCard, loadCardTransactions } from '../cards.js';
 import { loadCategories } from '../categories.js';
 import { formatDay } from '../format.js';
+import { portfolio, formatShares, loadHoldings, loadTrades, loadPrices } from '../investments.js';
+import { gainText } from './investment-format.js';
 import {
   ACCOUNT_TYPES, ACCOUNT_NAME_MAX, isLiability, latestBalance, staleDays, signedBalance, balanceHistory,
   apyProjection, historyPoints, validateAccount, validateBalance, parseApy, loadAccounts, loadAccountBalances,
@@ -104,6 +106,37 @@ async function draw(view, id, navigate) {
     });
     if (!view.isConnected) return;
     setChildren(view, header, sections);
+    return;
+  }
+
+  // An account with holdings in it: its balance is their value.
+  const [holdings, trades, prices] = await Promise.all([loadHoldings(), loadTrades(), loadPrices()]);
+  if (!view.isConnected) return;
+  const inAccount = holdings.filter((x) => x.accountId === account.id && !x.archived);
+  if (inAccount.length) {
+    const p = portfolio(inAccount, trades, new Map(prices.map((x) => [x.ticker, x])));
+    const g = gainText(p.gainCents, p.percent);
+    setChildren(view, header,
+      card(
+        h('p', { class: 'card-label' }, 'Balance'),
+        h('p', { class: 'summary-value num' }, formatMoney(p.valueCents)),
+        h('p', { class: ['card-sub', 'num', `tone-${g.tone}`] }, `${g.text} ${p.gainCents < 0 ? 'loss' : 'gain'}`),
+        h('p', { class: 'card-sub num' }, `Invested ${formatMoney(p.costBasisCents, whole)}`),
+        chipRow(chip(type.label), chip(`From ${inAccount.length} holding${inAccount.length === 1 ? '' : 's'}`)),
+      ),
+      sectionHeader('Holdings'),
+      listGroup(p.holdings.map((r) => {
+        const rg = gainText(r.gainCents, r.percent, { compact: true });
+        return listRow({
+          iconName: 'trending-up', color: r.holding.priceSource === 'manual' ? 'teal' : 'indigo',
+          title: r.holding.ticker,
+          subtitle: `${formatShares(r.position.sharesMicro)} × ${r.price ? formatMoney(r.price.priceCents) : '—'}`,
+          amount: formatMoney(r.valueCents), amountSub: rg.text, amountSubTone: rg.tone,
+          onClick: () => navigate(`holding/${encodeURIComponent(r.holding.id)}`),
+        });
+      })),
+      footnote('This account’s balance comes from its holdings in Investments. To go back to updating it by hand, set those holdings to no account.'),
+    );
     return;
   }
 

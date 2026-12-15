@@ -61,8 +61,10 @@ export function staleDays(latestDate, today) {
  * mortgage: { details, summary } or null, card: cardBalance result or null }] in
  * display order (balanceCents and date are null with no entries).
  *   cards  { transactions (those with a cardAccountId), categoriesById }
+ *   holdingValues  Map accountId -> { valueCents, count } (investments.js valueByAccount):
+ *                  an account with holdings takes its balance from them (never stale)
  */
-export function accountSummaries(accounts, balances, today, mortgages = [], cards = null) {
+export function accountSummaries(accounts, balances, today, mortgages = [], cards = null, holdingValues = new Map()) {
   const byAccount = new Map();
   for (const b of balances) {
     if (!byAccount.has(b.accountId)) byAccount.set(b.accountId, []);
@@ -71,6 +73,10 @@ export function accountSummaries(accounts, balances, today, mortgages = [], card
   const detailsByAccount = new Map(mortgages.map((m) => [m.accountId, m]));
   return sortAccounts(accounts).map((account) => {
     const entries = byAccount.get(account.id) ?? [];
+    const fromHoldings = holdingValues.get(account.id);
+    if (fromHoldings?.count) {
+      return { account, balanceCents: fromHoldings.valueCents, date: today, staleDays: null, mortgage: null, card: null, holdings: fromHoldings };
+    }
     const details = account.type === 'mortgage' ? detailsByAccount.get(account.id) : null;
     if (details) {
       const summary = mortgageSummary(details, entries, today);
@@ -230,20 +236,23 @@ export function deleteBalance(id) {
 
 /**
  * Deletes an account with its balance history and mortgage details. Transactions and
- * recurring items paid with it (a card) are kept, without the card.
+ * recurring items paid with it (a card) are kept, without the card; holdings in it
+ * are kept, in no account.
  */
 export async function deleteAccount(id) {
-  const [balances, mortgages, paidWith, recurring] = await Promise.all([
+  const [balances, mortgages, paidWith, recurring, holdings] = await Promise.all([
     loadAccountBalances(id),
     getAllByIndex(STORES.mortgages, 'accountId', id),
     getAllByIndex(STORES.transactions, 'cardAccountId', id),
     getAll(STORES.recurring),
+    getAll(STORES.holdings),
   ]);
   await writeMany([
     ...balances.map((b) => ({ store: STORES.balances, delete: b.id })),
     ...mortgages.map((m) => ({ store: STORES.mortgages, delete: m.id })),
     ...paidWith.map((t) => ({ store: STORES.transactions, put: { ...t, cardAccountId: null } })),
     ...recurring.filter((r) => r.cardAccountId === id).map((r) => ({ store: STORES.recurring, put: { ...r, cardAccountId: null } })),
+    ...holdings.filter((x) => x.accountId === id).map((x) => ({ store: STORES.holdings, put: { ...x, accountId: null } })),
     { store: STORES.accounts, delete: id },
   ]);
 }

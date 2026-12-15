@@ -71,9 +71,9 @@ test('file names', () => {
 test('summary and counts', () => {
   const backup = buildBackup(sampleData(), SETTINGS, { schemaVersion: SCHEMA_VERSION, now: NOW });
   const counts = backupCounts(backup);
-  assert.equal(counts.accounts, 6);
-  assert.equal(counts.holdings, 0);
-  assert.equal(backupSummary(backup), `Backup from Mar 4, 2026: ${counts.transactions} transactions, 6 accounts, 0 holdings`);
+  assert.equal(counts.accounts, 7);
+  assert.equal(counts.holdings, 4);
+  assert.equal(backupSummary(backup), `Backup from Mar 4, 2026: ${counts.transactions} transactions, 7 accounts, 4 holdings`);
 });
 
 function validBackup() {

@@ -12,6 +12,7 @@ export const SCREENS = {
   recurring: { tab: 'budget' },             // Recurring items, from the Budget tab
   account: { tab: 'accounts' },             // one account: #/account/<id>
   schedule: { tab: 'accounts' },            // a mortgage's payment schedule: #/schedule/<accountId>
+  holding: { tab: 'investments' },          // one holding: #/holding/<id>
   gallery: { tab: 'overview', dev: true },  // component gallery, local preview only
 };
 

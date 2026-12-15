@@ -51,6 +51,7 @@ const ACCOUNTS = [
   ['Demo Credit Card', 'credit card', null, [38000, null, null]], // not updated since 2 months ago
   ['Demo Home', 'property', null, [42000000, null, 42500000]],
   ['Demo Mortgage', 'mortgage', null, [null, null, null]], // balance from its loan details
+  ['Demo 401(k)', 'retirement', null, [null, null, null]], // balance from its holdings
 ];
 
 /** Builds the demo records (without timestamps; db.js adds those). */
@@ -119,5 +120,29 @@ export function buildDemoData(today = new Date()) {
     extraPayments: [{ date: dayInMonth(addMonths(thisMonth, -6), 15), amountCents: 500000 }],
   }];
 
-  return { categories, transactions, recurring, accounts, balances, mortgages };
+  // Made-up investments: two live-priced tickers (valued at their last trade until
+  // live prices exist), a manual fund in the demo 401(k), and one sold holding.
+  const month = (offset, day) => dayInMonth(addMonths(thisMonth, offset), day);
+  const retirement = accounts.find((a) => a.name === 'Demo 401(k)');
+  const holdingDefs = [
+    ['DEMOA', 'live', null, null, [['buy', month(-2, 5), 10, 10000, 100], ['buy', month(-1, 5), 5, 11000, 100], ['sell', month(0, 1), 3, 12000, 100]]],
+    ['DEMOB', 'live', null, null, [['buy', month(-2, 6), 20, 5000, 0], ['split', month(-1, 10), 2, 1]]],
+    ['Demo Target Fund', 'manual', retirement.id, 2740, [['buy', month(-2, 1), 100, 2500, 0], ['dividend', month(-1, 1), 1.5, 2600, 0]]],
+    ['DEMOC', 'live', null, null, [['buy', month(-2, 8), 4, 3000, 0], ['sell', month(-1, 8), 4, 2750, 0]]],
+  ];
+  const holdings = [];
+  const trades = [];
+  holdingDefs.forEach(([ticker, priceSource, accountId, manualPriceCents, list], sortOrder) => {
+    const holding = { id: newId(), ticker, priceSource, accountId, sortOrder, archived: false };
+    if (manualPriceCents) Object.assign(holding, { manualPriceCents, manualPriceDate: todayISO });
+    holdings.push(holding);
+    for (const [type, date, a, b, fees] of list) {
+      if (date > todayISO) continue;
+      trades.push(type === 'split'
+        ? { id: newId(), holdingId: holding.id, type, date, ratioTo: a, ratioFrom: b }
+        : { id: newId(), holdingId: holding.id, type, date, sharesMicro: Math.round(a * 1000000), priceCents: b, feesCents: fees });
+    }
+  });
+
+  return { categories, transactions, recurring, accounts, balances, mortgages, holdings, trades };
 }

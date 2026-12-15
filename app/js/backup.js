@@ -13,6 +13,7 @@ import { CATEGORY_COLORS } from './ui/components.js';
 import { NOTE_MAX_LENGTH } from './transactions.js';
 import { ACCOUNT_TYPES, ACCOUNT_NAME_MAX, APY_MAX } from './accounts.js';
 import { validateMortgage, validateExtraPayment } from './mortgage.js';
+import { validateHolding, validateTradeFields, position } from './investments.js';
 import { FREQUENCIES, RECURRING_NAME_MAX } from './recurring.js';
 
 export const BACKUP_FORMAT = 'pocket-ledger-backup';
@@ -102,7 +103,7 @@ export function validateBackup(backup) {
   }
   if (errors.length) return finish();
 
-  const { categories = [], transactions = [], recurring = [], accounts = [], balances = [], mortgages = [], trades = [] } = backup.data;
+  const { categories = [], transactions = [], recurring = [], accounts = [], balances = [], mortgages = [], holdings = [], trades = [] } = backup.data;
   const cardIds = new Set(accounts.filter((a) => a?.type === 'credit card').map((a) => a.id));
   const names = new Set();
   categories.forEach((c, i) => {
@@ -162,9 +163,26 @@ export function validateBackup(backup) {
     if (m.propertyAccountId != null && !ids.accounts.has(m.propertyAccountId)) add(`${label} links to a home that isn’t in the backup.`);
     if (!Array.isArray(m.extraPayments) || m.extraPayments.some((x) => validateExtraPayment(x ?? {}))) add(`${label} has an invalid extra payment.`);
   });
+  const holdingNames = new Set();
+  holdings.forEach((x, i) => {
+    const label = `Holding ${i + 1}`;
+    const problem = validateHolding(x ?? {}, []);
+    if (problem) return add(`${label} ${x?.ticker ? `(${x.ticker}) ` : ''}is invalid: ${problem.message}`);
+    const lower = x.ticker.trim().toLowerCase();
+    if (holdingNames.has(lower)) add(`${label}: “${x.ticker}” is listed twice.`);
+    holdingNames.add(lower);
+    if (x.accountId != null && !ids.accounts.has(x.accountId)) add(`${label} (${x.ticker}) belongs to an account that isn’t in the backup.`);
+  });
+  const tradesByHolding = new Map();
   trades.forEach((t, i) => {
     if (!ids.holdings.has(t.holdingId)) add(`Trade ${i + 1} belongs to a holding that isn’t in the backup.`);
+    if (validateTradeFields(t ?? {}, '9999-12-31')) add(`Trade ${i + 1} is invalid: ${validateTradeFields(t, '9999-12-31').message}`);
+    if (!tradesByHolding.has(t.holdingId)) tradesByHolding.set(t.holdingId, []);
+    tradesByHolding.get(t.holdingId).push(t);
   });
+  for (const [holdingId, list] of tradesByHolding) {
+    if (position(list).problem) add(`The trades of holding ${holdings.find((x) => x.id === holdingId)?.ticker ?? holdingId} sell more shares than were bought.`);
+  }
   return finish();
 
   function finish() {

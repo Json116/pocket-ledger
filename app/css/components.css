@@ -774,7 +774,7 @@
 .field-block .segmented button {
   flex: 1;
   min-width: 0;
-  padding: 0 var(--space-8);
+  padding: 0 var(--space-4);
 }
 
 /* Eight colours in one row; fourteen icons in two rows of seven */
@@ -886,6 +886,10 @@
   font-size: var(--text-14);
   font-weight: var(--weight-label);
 }
+
+/* A sub-line in a status colour (e.g. an investment gain, with its arrow and sign) */
+.card-sub.tone-positive { color: var(--color-positive); }
+.card-sub.tone-negative { color: var(--color-negative); }
 
 .card .button {
   margin-top: var(--space-14);

@@ -32,7 +32,8 @@ function closeLayer(layer, returnFocus) {
  *   body      element(s) for the sheet body (e.g. field rows)
  *   onSave    called on Save (or Enter); may be async; return false to keep the sheet open
  *   canSave   false to disable Save
- *   onDelete  if given, a Delete row is shown at the bottom (always confirmed first)
+ *   onDelete  if given, a Delete row is shown at the bottom (always confirmed first);
+ *             return false to keep the sheet open
  *   focus     element to focus immediately (opens the keypad while the tap is still active)
  *   cancelLabel  null for a view-only sheet with just a Done-style button (saveLabel)
  *   onClose   called once when the sheet closes (saved, cancelled or deleted)
@@ -80,10 +81,7 @@ export function openSheet({ title, body, saveLabel = 'Save', onSave, canSave = t
 
   async function confirmDelete() {
     const ok = await confirmAction({ message: deleteMessage ?? 'This can’t be undone.', confirmLabel: deleteLabel });
-    if (ok) {
-      await onDelete();
-      close();
-    }
+    if (ok && (await onDelete()) !== false) close(); // false keeps the sheet open (e.g. to explain why not)
   }
 
   return { close, element: form };

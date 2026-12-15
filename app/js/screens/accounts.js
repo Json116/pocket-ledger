@@ -8,6 +8,7 @@ import { formatDay } from '../format.js';
 import { ACCOUNT_TYPES, isLiability, accountSummaries, groupTotals, loadAccounts, loadBalances } from '../accounts.js';
 import { loadMortgages } from '../mortgage.js';
 import { loadAllCardTransactions } from '../cards.js';
+import { portfolio, valueByAccount, loadHoldings, loadTrades, loadPrices } from '../investments.js';
 import { loadCategories } from '../categories.js';
 import { formatMonthShort, monthKey } from '../dates.js';
 import { openAccountSheet, balanceText } from './account.js';
@@ -15,7 +16,7 @@ import { openAccountSheet, balanceText } from './account.js';
 let accountsCache = [];
 let navigateTo = null;
 
-function accountRow({ account, balanceCents, date, staleDays, mortgage, card }) {
+function accountRow({ account, balanceCents, date, staleDays, mortgage, card, holdings }) {
   const type = ACCOUNT_TYPES[account.type];
   let detail = '';
   if (account.type === 'savings' && account.apyPercent) detail = ` · ${account.apyPercent}% APY`;
@@ -23,6 +24,10 @@ function accountRow({ account, balanceCents, date, staleDays, mortgage, card }) 
   let amountSub = date ? (staleDays ? `${staleDays} days ago` : formatDay(date)) : 'No balance';
   let tone = date && !staleDays ? 'muted' : 'warning';
   if (card && !date && balanceCents != null) amountSub = 'No statement';
+  if (holdings) {
+    amountSub = `${holdings.count} holding${holdings.count === 1 ? '' : 's'}`;
+    tone = 'muted';
+  }
   if (mortgage) {
     const payoff = mortgage.summary.payoffDate;
     amountSub = !payoff ? 'Check details' : balanceCents === 0 ? 'Paid off' : `Payoff ${formatMonthShort(monthKey(payoff))}`;
@@ -47,14 +52,16 @@ function totalBlock(label, value) {
 }
 
 async function draw(view) {
-  const [accounts, balances, mortgages, cardTransactions, categories] = await Promise.all([
+  const [accounts, balances, mortgages, cardTransactions, categories, holdings, trades, prices] = await Promise.all([
     loadAccounts(), loadBalances(), loadMortgages(), loadAllCardTransactions(), loadCategories(),
+    loadHoldings(), loadTrades(), loadPrices(),
   ]);
+  const holdingValues = valueByAccount(portfolio(holdings, trades, new Map(prices.map((p) => [p.ticker, p]))).holdings);
   if (!view.isConnected) return;
   accountsCache = accounts;
   const summaries = accountSummaries(accounts, balances, toISODate(), mortgages, {
     transactions: cardTransactions, categoriesById: new Map(categories.map((c) => [c.id, c])),
-  });
+  }, holdingValues);
   const active = summaries.filter((s) => !s.account.archived);
   const assets = active.filter((s) => !isLiability(s.account));
   const liabilities = active.filter((s) => isLiability(s.account));
