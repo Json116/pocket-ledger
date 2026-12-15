@@ -141,6 +141,7 @@
   --icon-tile: 40px;
   --icon-tile-small: 30px;
   --icon-size: 20px;
+  --icon-inline: 12px;          /* small icon inside a line of text (recurring mark) */
   --tab-icon: 22px;
   --tab-pill-width: 56px;
   --tab-pill-height: 30px;

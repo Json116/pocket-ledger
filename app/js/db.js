@@ -97,6 +97,8 @@ export async function remove(storeName, key) {
  * Each op is { store, put: record } | { store, delete: key } | { store, clear: true }.
  * Add restore: true to a put to save the record exactly as given (restoring a backup
  * keeps its ids and timestamps).
+ * { store, add: record } saves the record only if nothing has its key yet (never
+ * overwrites): used so a recurring item can never create the same transaction twice.
  * Returns the saved records of the put ops, in order.
  */
 export async function writeMany(ops) {
@@ -110,7 +112,14 @@ export async function writeMany(ops) {
       const store = tx.objectStore(op.store);
       if (op.clear) store.clear();
       else if ('delete' in op) store.delete(op.delete);
-      else if (op.put) {
+      else if (op.add) {
+        const record = stamp(op.add);
+        const existing = store.getKey(record.id);
+        existing.onsuccess = () => {
+          if (existing.result === undefined) store.add(record);
+        };
+        saved.push(record);
+      } else if (op.put) {
         // Stores keyed by something other than id (prices, snapshots) keep their own key.
         let record;
         if (op.restore) record = op.put;

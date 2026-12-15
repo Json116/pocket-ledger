@@ -828,3 +828,15 @@
 .import-error {
   color: var(--color-negative);
 }
+
+/* ---------- Recurring mark on transaction rows ---------- */
+.recurring-mark {
+  white-space: nowrap;
+}
+
+.icon-inline {
+  width: var(--icon-inline);
+  height: var(--icon-inline);
+  margin-left: var(--space-6);
+  vertical-align: middle;
+}

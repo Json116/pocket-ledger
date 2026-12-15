@@ -9,6 +9,7 @@ export const SCREENS = {
   accounts: { tab: 'accounts' },
   settings: { tab: 'overview' },            // opened from the gear on Overview
   categories: { tab: 'budget' },            // Manage categories, from the Budget tab
+  recurring: { tab: 'budget' },             // Recurring items, from the Budget tab
   gallery: { tab: 'overview', dev: true },  // component gallery, local preview only
 };
 

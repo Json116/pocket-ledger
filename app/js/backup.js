@@ -11,6 +11,7 @@ import { isCents, centsToDecimalString } from './money.js';
 import { CATEGORY_KINDS, CATEGORY_ICONS, NAME_MAX_LENGTH } from './categories.js';
 import { CATEGORY_COLORS } from './ui/components.js';
 import { NOTE_MAX_LENGTH } from './transactions.js';
+import { FREQUENCIES, RECURRING_NAME_MAX } from './recurring.js';
 
 export const BACKUP_FORMAT = 'pocket-ledger-backup';
 export const BACKUP_FORMAT_VERSION = 1;
@@ -123,7 +124,13 @@ export function validateBackup(backup) {
     if (t.recurringId != null && !ids.recurring.has(t.recurringId)) add(`${label} belongs to a recurring item that isn’t in the backup.`);
   });
   recurring.forEach((r, i) => {
-    if (r.categoryId != null && !ids.categories.has(r.categoryId)) add(`Recurring item ${i + 1} belongs to a category that isn’t in the backup.`);
+    const label = `Recurring item ${i + 1}`;
+    if (typeof r.name !== 'string' || !r.name.trim() || r.name.length > RECURRING_NAME_MAX) return add(`${label} has no valid name.`);
+    if (!ids.categories.has(r.categoryId)) add(`${label} (${r.name}) belongs to a category that isn’t in the backup.`);
+    if (!(isCents(r.amountCents) && r.amountCents > 0)) add(`${label} (${r.name}) has an invalid amount.`);
+    if (!FREQUENCIES.includes(r.frequency)) add(`${label} (${r.name}) has an unknown frequency.`);
+    if (!isISODate(r.nextDueDate) || !isISODate(r.startDate ?? r.nextDueDate)) add(`${label} (${r.name}) has an invalid date.`);
+    if (typeof r.active !== 'boolean') add(`${label} (${r.name}) has no active flag.`);
   });
   balances.forEach((b, i) => {
     const label = `Balance entry ${i + 1}`;

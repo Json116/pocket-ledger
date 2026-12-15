@@ -59,6 +59,7 @@ Live app URL: https://json116.github.io/pocket-ledger/
 - Preview: `npm start`, then open http://127.0.0.1:8000 (Python static server, 127.0.0.1 only).
   Check 375×667, 393×852 and 430×932, light and dark (Safari Responsive Design Mode).
 - Deploy (from build step 7, only when I ask): `gh workflow run deploy.yml`.
+- After adding or removing files in app/: `npm run sw-files` (updates the offline file list in app/sw.js).
 - Settings > Developer (local preview only): demo data, delete all, component gallery (#/gallery).
 
 ## Conventions

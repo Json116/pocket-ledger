@@ -3,7 +3,8 @@ import { openDB } from './db.js';
 import { loadSettings } from './settings-store.js';
 import { requestPersistence } from './persist.js';
 import { appState } from './app-state.js';
-import { startShell } from './shell.js';
+import { startShell, refreshScreen } from './shell.js';
+import { runCatchUp } from './recurring.js';
 import { startUpdates } from './updates.js';
 
 function showError(message) {
@@ -23,8 +24,25 @@ async function start() {
     return;
   }
   appState.persistent = await requestPersistence();
+  await catchUpRecurring();
   startShell();
   startUpdates();
+  // A home-screen app is often resumed rather than reopened: catch up then too.
+  document.addEventListener('visibilitychange', async () => {
+    if (document.visibilityState === 'visible' && (await catchUpRecurring()) > 0 && !document.querySelector('.sheet-layer')) {
+      refreshScreen();
+    }
+  });
+}
+
+/** Adds any recurring transactions that have come due. Never stops the app from starting. */
+async function catchUpRecurring() {
+  try {
+    return await runCatchUp();
+  } catch (error) {
+    console.error('Recurring items could not be brought up to date:', error);
+    return 0;
+  }
 }
 
 start();

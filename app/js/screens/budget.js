@@ -2,7 +2,7 @@
 // income, saved, left over), the category grid with budget bars, and the month's
 // transactions. Add, edit and delete transactions in a sheet; tap a tile to see that
 // category's transactions. "Manage" opens the categories screen.
-import { h, setChildren } from '../ui/dom.js';
+import { h, icon, setChildren } from '../ui/dom.js';
 import {
   screenHeader, monthSwitcher, emptyState, card, sectionHeader, listGroup, listRow,
   chip, chipRow, stackedBar, formError, fieldRow, amountInput, textInput, dateInput, selectInput,
@@ -10,7 +10,10 @@ import {
 } from '../ui/components.js';
 import { budgetGrid, budgetStatus, barPercent } from '../budgets.js';
 import { openSheet } from '../ui/sheet.js';
-import { toISODate, monthKey, addMonths, formatMonthShort, formatMonthName, fromISODate } from '../dates.js';
+import { toISODate, monthKey, addMonths, formatMonthShort, formatMonthName } from '../dates.js';
+import { formatDay, formatWeekday, formatDaysAway, rowAmount } from '../format.js';
+import { loadRecurring, upcoming, UPCOMING_DAYS } from '../recurring.js';
+import { openRecurringSheet } from './recurring.js';
 import { formatMoney, parseMoney, centsToDecimalString } from '../money.js';
 import { loadCategories, categoriesForPicker } from '../categories.js';
 import {
@@ -26,19 +29,8 @@ let drawToken = 0;
 let pickerData = null;
 let navigateTo = null;
 
-const dayFormat = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' });
 const whole = { cents: false };
-
-function formatDay(isoDate) {
-  return dayFormat.format(fromISODate(isoDate));
-}
-
-/** Amount as shown in a row: spending "−$12.50", income "+$12.50", saving "$12.50". */
-function rowAmount(cents, kind) {
-  if (kind === 'income') return formatMoney(cents, { sign: 'always' });
-  if (kind === 'saving') return formatMoney(cents);
-  return formatMoney(-cents);
-}
+const MAX_UPCOMING_ROWS = 8;
 
 /** Whole dollars, except amounts under $1 (so "$0.40 left" never shows as "$0 left"). */
 function shortMoney(cents) {
@@ -120,7 +112,10 @@ function transactionRow(t, categoriesById, onChange) {
     iconName: category?.icon ?? 'ellipsis',
     color: category?.color ?? 'indigo',
     title: t.note || name,
-    subtitle: t.note ? `${name} · ${formatDay(t.date)}` : formatDay(t.date),
+    subtitle: [
+      t.note ? `${name} · ${formatDay(t.date)}` : formatDay(t.date),
+      t.recurringId ? h('span', { class: 'recurring-mark', role: 'img', 'aria-label': 'Recurring', title: 'Recurring' }, icon('repeat', 'icon icon-inline')) : null,
+    ],
     amount: rowAmount(t.amountCents, kind),
     amountSub: kind === 'income' ? 'Income' : kind === 'saving' ? 'Saved' : null,
     amountSubTone: kind === 'income' ? 'positive' : 'muted',
@@ -128,11 +123,42 @@ function transactionRow(t, categoriesById, onChange) {
   });
 }
 
+/** Recurring items due in the next 30 days (from today, whatever month is shown). */
+function upcomingSection(items, categoriesById, categories) {
+  const today = toISODate();
+  const link = { text: 'Recurring', onClick: () => navigateTo?.('recurring') };
+  if (!items.length) {
+    return [sectionHeader('Upcoming', link),
+      emptyState({ title: 'Nothing recurring yet', text: 'Tap Recurring to add rent, paychecks or subscriptions.' })];
+  }
+  const next = upcoming(items, today);
+  if (!next.length) {
+    return [sectionHeader('Upcoming', link), emptyState({ title: `Nothing due in the next ${UPCOMING_DAYS} days`, text: null })];
+  }
+  const shown = next.slice(0, MAX_UPCOMING_ROWS);
+  return [
+    sectionHeader('Upcoming', link),
+    listGroup(shown.map(({ item, date }) => {
+      const category = categoriesById.get(item.categoryId);
+      return listRow({
+        iconName: category?.icon ?? 'repeat',
+        color: category?.color ?? 'indigo',
+        title: item.name,
+        subtitle: formatWeekday(date),
+        amount: rowAmount(item.amountCents, category?.kind ?? 'expense'),
+        amountSub: formatDaysAway(date, today),
+        onClick: () => openRecurringSheet(item, { categories, onSaved: () => currentView && draw(currentView) }),
+      });
+    })),
+    next.length > shown.length ? footnote(`And ${next.length - shown.length} more in the next ${UPCOMING_DAYS} days.`) : null,
+  ];
+}
+
 /** Draws the month. Data is loaded first and swapped in at once, so nothing flickers. */
 async function draw(view) {
   const token = (drawToken += 1);
-  const [categories, transactions, recent] = await Promise.all([
-    loadCategories(), loadMonthTransactions(month), loadRecentTransactions(monthKey(toISODate())),
+  const [categories, transactions, recent, recurringItems] = await Promise.all([
+    loadCategories(), loadMonthTransactions(month), loadRecentTransactions(monthKey(toISODate())), loadRecurring(),
   ]);
   if (token !== drawToken || !view.isConnected) return; // a newer draw has started
   pickerData = { categories, recent };
@@ -151,6 +177,7 @@ async function draw(view) {
     }),
     summaryCard(summary, grid),
     budgetSection(grid, categories),
+    upcomingSection(recurringItems, categoriesById, categories),
     sectionHeader('Transactions'),
     transactions.length
       ? listGroup(transactions.map((t) => transactionRow(t, categoriesById)))

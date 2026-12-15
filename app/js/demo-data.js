@@ -1,7 +1,8 @@
 // Obviously fictional demo data for local development only. Never real figures.
 // Built from a fixed pattern (no randomness) relative to `today`, so it always
 // fills the current and previous two months. Later build steps extend it.
-import { toISODate, monthKey, addMonths, dayInMonth } from './dates.js';
+import { toISODate, monthKey, addMonths, dayInMonth, addDays } from './dates.js';
+import { recurringTransactionId } from './recurring.js';
 import { newId } from './records.js';
 import { STARTER_CATEGORIES } from './starter-categories.js';
 
@@ -34,6 +35,13 @@ const MONTH_PATTERN = [
   ['Other income', 28, 10000, 'Demo refund'],
 ];
 
+const RECURRING = [
+  // name, category, amount (cents), frequency, day of month (monthly)
+  ['Demo rent', 'Housing', 150000, 'monthly', 1],
+  ['Demo streaming', 'Subscriptions', 1599, 'monthly', 8],
+  ['Demo insurance', 'Other', 60000, 'yearly', null],
+];
+
 const ACCOUNTS = [
   // name, type, APY percent (savings only), balances (cents) for 2 months ago, last month, this month
   ['Demo Checking', 'checking', null, [250000, 310000, 280000]],
@@ -51,13 +59,31 @@ export function buildDemoData(today = new Date()) {
   }));
   const byName = new Map(categories.map((c) => [c.name, c.id]));
 
+  // Recurring items: two monthly ones that match the pattern below (their past
+  // transactions are marked as theirs) and a yearly one due in 20 days.
+  const recurring = RECURRING.map(([name, categoryName, amountCents, frequency, day]) => {
+    let nextDueDate;
+    if (frequency === 'monthly') {
+      nextDueDate = dayInMonth(thisMonth, day);
+      if (nextDueDate <= todayISO) nextDueDate = dayInMonth(addMonths(thisMonth, 1), day);
+    } else {
+      nextDueDate = addDays(todayISO, 20);
+    }
+    return { id: newId(), name, amountCents, categoryId: byName.get(categoryName), frequency, nextDueDate, startDate: nextDueDate, active: true };
+  });
+  const recurringByName = new Map(recurring.map((r) => [r.name, r]));
+
   const transactions = [];
   for (const offset of [-2, -1, 0]) {
     const month = addMonths(thisMonth, offset);
     for (const [categoryName, day, amountCents, note] of MONTH_PATTERN) {
       const date = dayInMonth(month, day);
       if (date > todayISO) continue; // nothing in the future
-      transactions.push({ id: newId(), date, amountCents, categoryId: byName.get(categoryName), note, recurringId: null });
+      const item = recurringByName.get(note);
+      transactions.push({
+        id: item ? recurringTransactionId(item.id, date) : newId(),
+        date, amountCents, categoryId: byName.get(categoryName), note, recurringId: item?.id ?? null,
+      });
     }
   }
 
@@ -73,5 +99,5 @@ export function buildDemoData(today = new Date()) {
     });
   });
 
-  return { categories, transactions, accounts, balances };
+  return { categories, transactions, recurring, accounts, balances };
 }

@@ -20,6 +20,7 @@ export async function loadDemoData() {
     ...DATA_STORES.map((store) => ({ store, clear: true })),
     ...demo.categories.map((put) => ({ store: STORES.categories, put })),
     ...demo.transactions.map((put) => ({ store: STORES.transactions, put })),
+    ...demo.recurring.map((put) => ({ store: STORES.recurring, put })),
     ...demo.accounts.map((put) => ({ store: STORES.accounts, put })),
     ...demo.balances.map((put) => ({ store: STORES.balances, put })),
   ]);

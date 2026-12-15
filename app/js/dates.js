@@ -66,3 +66,15 @@ export function daysBetween(from, to) {
 export function formatDateLong(isoDate) {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(fromISODate(isoDate));
 }
+
+/** "YYYY-MM-DD" plus a number of days (negative goes back). */
+export function addDays(isoDate, days) {
+  const date = fromISODate(isoDate);
+  date.setDate(date.getDate() + days);
+  return toISODate(date);
+}
+
+/** Day of the month (1-31) of a "YYYY-MM-DD" date. */
+export function dayOfMonth(isoDate) {
+  return Number(isoDate.slice(8, 10));
+}

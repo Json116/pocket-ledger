@@ -53,7 +53,7 @@ test('service worker caches every app file (and only app files)', () => {
   const sw = read('app/sw.js');
   const listed = [...sw.match(/const FILES = \[([\s\S]*?)\];/)[1].matchAll(/'([^']+)'/g)].map((m) => m[1]);
   const expected = appFiles().filter((f) => !f.endsWith('.DS_Store') && !f.endsWith('.txt') && f !== 'sw.js').sort();
-  assert.deepEqual(listed.filter((f) => f !== './').sort(), expected);
+  assert.deepEqual(listed.filter((f) => f !== './').sort(), expected, 'run: npm run sw-files');
   assert.ok(listed.includes('./'));
 });
 
