@@ -1,7 +1,7 @@
 # PROGRESS.md
 
 ## Current Status
-Build steps 1–11a done (steps 8–11a not deployed yet; live site has steps 1–7). Next: step 12, investments (manual).
+Build steps 1–11a done and deployed. Next: step 12, investments (manual).
 Last updated: 2026-12-15
 
 ## Completed
@@ -43,7 +43,8 @@ Nothing in progress
 16. Final README
 
 ## Last Deployed
-2026-12-15: commit 1360dde (steps 1–7), workflow run 49568567955. GitHub Pages enabled (source: GitHub Actions). Checked live: loads, offline works, service worker version 1360ddee97a6, dev tools and gallery hidden.
+2026-12-15: commit 4e636c8 (steps 1–11a), workflow run 49584468229. Checked live: service worker version 4e636c811f58, fresh install at database v4 with 16 categories (incl. Card payment), Budget charts present, dev tools hidden, no errors. Note: GitHub warns the deploy actions target Node.js 20 (deprecated); harmless for now, update the action versions at some point.
+Earlier: 2026-12-15: commit 1360dde (steps 1–7), workflow run 49568567955. GitHub Pages enabled (source: GitHub Actions). Checked live: loads, offline works, service worker version 1360ddee97a6, dev tools and gallery hidden.
 
 ## Decisions Log
 - 2026-12-14: App name "Pocket Ledger", repository "pocket-ledger". User's choice (default).
